@@ -3,14 +3,22 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-    <title>Crime World Series (CWS) v0.2</title>
+    <title>Crime World Series (CWS) v0.4</title>
     <style>
-        body {
+        html, body {
             margin: 0;
+            padding: 0;
             overflow: hidden;
+            width: 100%;
+            height: 100%;
+            background: #87CEEB; /* fallback jika canvas gagal */
             font-family: 'Arial', sans-serif;
             touch-action: none;
             user-select: none;
+        }
+        canvas {
+            display: block;
+            background: #87CEEB; /* fallback CSS untuk canvas */
         }
         #info {
             position: absolute;
@@ -23,6 +31,29 @@
             font-size: 14px;
             pointer-events: none;
             z-index: 10;
+        }
+        #time-info {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            color: white;
+            background: rgba(0,0,0,0.6);
+            padding: 8px 14px;
+            border-radius: 20px;
+            font-size: 14px;
+            pointer-events: none;
+            z-index: 10;
+            text-align: right;
+            line-height: 1.4;
+        }
+        #time-info .clock {
+            font-size: 20px;
+            font-weight: bold;
+            letter-spacing: 1px;
+        }
+        #time-info .phase {
+            font-size: 12px;
+            opacity: 0.9;
         }
         .btn {
             width: 70px;
@@ -95,7 +126,6 @@
             transition: transform 0.05s;
         }
 
-        /* ===== UI PEMAIN (jalan kaki) ===== */
         #player-ui {
             position: absolute;
             inset: 0;
@@ -117,14 +147,12 @@
             pointer-events: auto;
         }
 
-        /* ===== UI KENDARAAN (menyetir) ===== */
         #vehicle-ui {
             position: absolute;
             inset: 0;
             pointer-events: none;
             z-index: 26;
         }
-        /* "<" dan ">" di KIRI */
         #vehicle-left-group {
             position: absolute;
             bottom: 30px;
@@ -133,7 +161,6 @@
             gap: 15px;
             pointer-events: auto;
         }
-        /* BREAK dan GAS di KANAN */
         #vehicle-right-group {
             position: absolute;
             bottom: 30px;
@@ -142,7 +169,6 @@
             gap: 15px;
             pointer-events: auto;
         }
-        /* Tombol KELUAR di atas kanan */
         #exit-btn {
             position: absolute;
             bottom: 120px;
@@ -156,14 +182,16 @@
     </style>
 </head>
 <body>
-    <div id="info">CWS v0.2 - 🚶 Jalan</div>
+    <div id="info">CWS v0.4 - 🚶 Jalan</div>
+    <div id="time-info">
+        <div class="clock" id="clock-display">06:00</div>
+        <div class="phase" id="phase-display">🌅 Pagi</div>
+    </div>
 
-    <!-- Joystick (hanya saat jalan kaki) -->
     <div id="joystick-area">
         <div id="joystick-knob"></div>
     </div>
 
-    <!-- UI PEMain -->
     <div id="player-ui">
         <div id="player-actions">
             <div class="btn" id="btn-jump">LOMPAT</div>
@@ -172,7 +200,6 @@
         <div class="btn enter-btn" id="enter-btn">MASUK</div>
     </div>
 
-    <!-- UI Kendaraan -->
     <div id="vehicle-ui" class="hidden">
         <div id="vehicle-left-group">
             <div class="btn btn-small" id="btn-left">&lt;</div>
@@ -197,24 +224,21 @@
         import * as THREE from 'three';
 
         // ============================================================
-        // KONFIGURASI DUNIA (v0.2: jalan ~400 m ujung ke ujung)
+        // KONFIGURASI DUNIA
         // ============================================================
         const ROAD_WIDTH = 8;
         const SIDEWALK_WIDTH = 1.5;
-        const ROAD_LENGTH = 400;        // total panjang ujung ke ujung (±400 m)
+        const ROAD_LENGTH = 400;
         const ROUNDABOUT_RADIUS = 14;
         const ROUNDABOUT_INNER = 5;
-
-        // Batas dunia
-        const WORLD_HALF = ROAD_LENGTH / 2; // 200
+        const WORLD_HALF = ROAD_LENGTH / 2;
 
         // ============================================================
         // SETUP SCENE
         // ============================================================
         const scene = new THREE.Scene();
-        scene.background = new THREE.Color(0x87CEEB);
-        // Fog disesuaikan dengan dunia yang lebih luas
-        scene.fog = new THREE.Fog(0x87CEEB, 150, 480);
+        scene.background = new THREE.Color(0x87CEEB); // tetap biru cerah
+        scene.fog = new THREE.Fog(0x87CEEB, 200, 600);
 
         const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 2000);
         camera.position.set(0, 5, 10);
@@ -223,19 +247,21 @@
         renderer.setSize(window.innerWidth, window.innerHeight);
         renderer.shadowMap.enabled = true;
         renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        // TIDAK ada outputEncoding, TIDAK ada toneMapping, TIDAK ada setClearColor
+
         document.body.appendChild(renderer.domElement);
 
         // ============================================================
-        // LAMPU
+        // LAMPU STATIS (sangat terang, tidak pernah berubah)
         // ============================================================
-        const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+        const ambientLight = new THREE.AmbientLight(0xffffff, 1.5);
         scene.add(ambientLight);
 
-        const dirLight = new THREE.DirectionalLight(0xffffff, 1);
-        dirLight.position.set(80, 120, 60);
+        const dirLight = new THREE.DirectionalLight(0xffffff, 1.8);
+        dirLight.position.set(100, 150, 80);
         dirLight.castShadow = true;
-        dirLight.shadow.mapSize.width = 2048;
-        dirLight.shadow.mapSize.height = 2048;
+        dirLight.shadow.mapSize.width = 1024;
+        dirLight.shadow.mapSize.height = 1024;
         const d = 180;
         dirLight.shadow.camera.left = -d;
         dirLight.shadow.camera.right = d;
@@ -245,16 +271,21 @@
         dirLight.shadow.camera.far = 400;
         scene.add(dirLight);
 
-        // ============================================================
-        // MATERIAL
-        // ============================================================
-        const matGround   = new THREE.MeshStandardMaterial({ color: 0x3a6b3a });
-        const matAsphalt  = new THREE.MeshStandardMaterial({ color: 0x333333 });
-        const matSidewalk = new THREE.MeshStandardMaterial({ color: 0x888888 });
-        const matLine     = new THREE.MeshStandardMaterial({ color: 0xffff00 });
+        // Lampu kedua dari arah berlawanan agar tidak ada sisi gelap
+        const dirLight2 = new THREE.DirectionalLight(0xffffff, 0.8);
+        dirLight2.position.set(-80, 100, -60);
+        scene.add(dirLight2);
 
         // ============================================================
-        // TANAH DASAR (diperluas mengikuti panjang jalan)
+        // MATERIAL (Lambert - sederhana, pasti terang)
+        // ============================================================
+        const matGround   = new THREE.MeshLambertMaterial({ color: 0x4a8b4a });
+        const matAsphalt  = new THREE.MeshLambertMaterial({ color: 0x555555 });
+        const matSidewalk = new THREE.MeshLambertMaterial({ color: 0xaaaaaa });
+        const matLine     = new THREE.MeshLambertMaterial({ color: 0xffff00 });
+
+        // ============================================================
+        // TANAH DASAR
         // ============================================================
         const ground = new THREE.Mesh(
             new THREE.PlaneGeometry(ROAD_LENGTH + 160, ROAD_LENGTH + 160),
@@ -270,8 +301,8 @@
         // ============================================================
         const roadInner = ROUNDABOUT_RADIUS;
         const roadOuter = ROAD_LENGTH / 2;
-        const roadArmLength = roadOuter - roadInner;      // 186
-        const roadArmCenter = (roadInner + roadOuter) / 2;// 107
+        const roadArmLength = roadOuter - roadInner;
+        const roadArmCenter = (roadInner + roadOuter) / 2;
 
         function createRoadArm(centerX, centerZ, orientation = 'z') {
             const group = new THREE.Group();
@@ -284,7 +315,6 @@
             road.receiveShadow = true;
             group.add(road);
 
-            // Marka tengah putus-putus
             const dashLen = 2;
             const gap = 2;
             const step = dashLen + gap;
@@ -299,7 +329,6 @@
                 group.add(dash);
             }
 
-            // Trotoar kiri & kanan
             const sidewalkGeo = new THREE.BoxGeometry(SIDEWALK_WIDTH, 0.2, roadArmLength);
 
             const leftSidewalk = new THREE.Mesh(sidewalkGeo, matSidewalk);
@@ -321,17 +350,16 @@
             return group;
         }
 
-        scene.add(createRoadArm( roadArmCenter, 0, 'x')); // Timur
-        scene.add(createRoadArm(-roadArmCenter, 0, 'x')); // Barat
-        scene.add(createRoadArm(0,  roadArmCenter, 'z')); // Selatan
-        scene.add(createRoadArm(0, -roadArmCenter, 'z')); // Utara
+        scene.add(createRoadArm( roadArmCenter, 0, 'x'));
+        scene.add(createRoadArm(-roadArmCenter, 0, 'x'));
+        scene.add(createRoadArm(0,  roadArmCenter, 'z'));
+        scene.add(createRoadArm(0, -roadArmCenter, 'z'));
 
         // ============================================================
         // BUNDARAN
         // ============================================================
         const roundaboutGroup = new THREE.Group();
 
-        // Aspal bundaran (cincin 5 → 14)
         const ring = new THREE.Mesh(
             new THREE.RingGeometry(ROUNDABOUT_INNER, ROUNDABOUT_RADIUS, 64),
             matAsphalt
@@ -341,7 +369,6 @@
         ring.receiveShadow = true;
         roundaboutGroup.add(ring);
 
-        // Setengah sudut area jalan
         const halfAngle = Math.asin((ROAD_WIDTH / 2) / ROUNDABOUT_RADIUS);
         const arcLength = Math.PI / 2 - 2 * halfAngle;
 
@@ -352,7 +379,6 @@
             3 * Math.PI / 2 + halfAngle
         ];
 
-        // Trotoar luar bundaran: 4 busur
         arcStarts.forEach(start => {
             const arc = new THREE.Mesh(
                 new THREE.RingGeometry(
@@ -370,7 +396,6 @@
             roundaboutGroup.add(arc);
         });
 
-        // Pulau dalam
         const innerIsland = new THREE.Mesh(
             new THREE.CircleGeometry(ROUNDABOUT_INNER - 0.5, 48),
             matSidewalk
@@ -380,9 +405,6 @@
         innerIsland.receiveShadow = true;
         roundaboutGroup.add(innerIsland);
 
-        // ============================================================
-        // MARKA MELINGKAR BUNDARAN (4 busur, tangensial)
-        // ============================================================
         const markRadius = (ROUNDABOUT_INNER + ROUNDABOUT_RADIUS) / 2;
         const markLen = 1.2;
         const markWidth = 0.3;
@@ -412,21 +434,21 @@
         // ============================================================
         const playerGroup = new THREE.Group();
 
-        const bodyMat = new THREE.MeshStandardMaterial({ color: 0x2266cc });
+        const bodyMat = new THREE.MeshLambertMaterial({ color: 0x2266cc });
         const body = new THREE.Mesh(new THREE.BoxGeometry(0.8, 1.2, 0.5), bodyMat);
         body.position.y = 0.9;
         body.castShadow = true;
         body.receiveShadow = true;
         playerGroup.add(body);
 
-        const headMat = new THREE.MeshStandardMaterial({ color: 0xffccaa });
+        const headMat = new THREE.MeshLambertMaterial({ color: 0xffccaa });
         const head = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.5, 0.5), headMat);
         head.position.y = 1.7;
         head.castShadow = true;
         head.receiveShadow = true;
         playerGroup.add(head);
 
-        const legMat = new THREE.MeshStandardMaterial({ color: 0x444444 });
+        const legMat = new THREE.MeshLambertMaterial({ color: 0x444444 });
         const leftLeg = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.7, 0.3), legMat);
         leftLeg.position.set(-0.25, 0.35, 0);
         leftLeg.castShadow = true;
@@ -439,7 +461,7 @@
         rightLeg.receiveShadow = true;
         playerGroup.add(rightLeg);
 
-        const armMat = new THREE.MeshStandardMaterial({ color: 0x2266cc });
+        const armMat = new THREE.MeshLambertMaterial({ color: 0x2266cc });
         const leftArm = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.8, 0.25), armMat);
         leftArm.position.set(-0.6, 1.1, 0);
         leftArm.castShadow = true;
@@ -452,7 +474,6 @@
         rightArm.receiveShadow = true;
         playerGroup.add(rightArm);
 
-        // Posisi awal pemain dekat mobil
         playerGroup.position.set(6, 0, 20);
         scene.add(playerGroup);
 
@@ -461,16 +482,14 @@
         // ============================================================
         const carGroup = new THREE.Group();
 
-        const carBodyMat = new THREE.MeshStandardMaterial({
-            color: 0xcc2222, metalness: 0.6, roughness: 0.4
-        });
+        const carBodyMat = new THREE.MeshLambertMaterial({ color: 0xcc2222 });
         const carBody = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.7, 4.2), carBodyMat);
         carBody.position.y = 0.7;
         carBody.castShadow = true;
         carBody.receiveShadow = true;
         carGroup.add(carBody);
 
-        const cabinMat = new THREE.MeshStandardMaterial({ color: 0x222222 });
+        const cabinMat = new THREE.MeshLambertMaterial({ color: 0x222222 });
         const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.6, 2.0), cabinMat);
         cabin.position.y = 1.25;
         cabin.position.z = -0.3;
@@ -478,14 +497,14 @@
         cabin.receiveShadow = true;
         carGroup.add(cabin);
 
-        const glassMat = new THREE.MeshStandardMaterial({
+        const glassMat = new THREE.MeshLambertMaterial({
             color: 0x88aaff, transparent: true, opacity: 0.5
         });
         const windshield = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.4, 0.1), glassMat);
         windshield.position.set(0, 1.35, 0.8);
         carGroup.add(windshield);
 
-        const wheelMat = new THREE.MeshStandardMaterial({ color: 0x111111 });
+        const wheelMat = new THREE.MeshLambertMaterial({ color: 0x111111 });
         const wheelGeo = new THREE.CylinderGeometry(0.4, 0.4, 0.3, 16);
         const wheelPositions = [
             [-1.0, 0.4,  1.4], [1.0, 0.4,  1.4],
@@ -500,9 +519,7 @@
             carGroup.add(wheel);
         });
 
-        const lightMat = new THREE.MeshStandardMaterial({
-            color: 0xffffaa, emissive: 0x442200
-        });
+        const lightMat = new THREE.MeshBasicMaterial({ color: 0xffffaa });
         const leftLight = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.2, 0.1), lightMat);
         leftLight.position.set(-0.6, 0.7, 2.1);
         carGroup.add(leftLight);
@@ -515,6 +532,124 @@
         scene.add(carGroup);
 
         // ============================================================
+        // MATAHARI & BULAN (hanya dekorasi, tidak mempengaruhi lampu)
+        // ============================================================
+        const sunGroup = new THREE.Group();
+        const sunMesh = new THREE.Mesh(
+            new THREE.SphereGeometry(12, 24, 24),
+            new THREE.MeshBasicMaterial({ color: 0xffdd44 })
+        );
+        sunGroup.add(sunMesh);
+        const sunHalo = new THREE.Mesh(
+            new THREE.SphereGeometry(18, 24, 24),
+            new THREE.MeshBasicMaterial({ color: 0xffdd44, transparent: true, opacity: 0.25 })
+        );
+        sunGroup.add(sunHalo);
+        scene.add(sunGroup);
+
+        const moonGroup = new THREE.Group();
+        const moonMesh = new THREE.Mesh(
+            new THREE.SphereGeometry(9, 24, 24),
+            new THREE.MeshBasicMaterial({ color: 0xddddff })
+        );
+        moonGroup.add(moonMesh);
+        const moonHalo = new THREE.Mesh(
+            new THREE.SphereGeometry(13, 24, 24),
+            new THREE.MeshBasicMaterial({ color: 0x99aaff, transparent: true, opacity: 0.18 })
+        );
+        moonGroup.add(moonHalo);
+        scene.add(moonGroup);
+
+        // ============================================================
+        // NPC PEDESTRIAN
+        // ============================================================
+        const npcs = [];
+
+        function createNPC(x, z, axis, dir, color) {
+            const npc = new THREE.Group();
+
+            const npcBody = new THREE.Mesh(
+                new THREE.BoxGeometry(0.7, 1.1, 0.45),
+                new THREE.MeshLambertMaterial({ color })
+            );
+            npcBody.position.y = 0.85;
+            npcBody.castShadow = true;
+            npcBody.receiveShadow = true;
+            npc.add(npcBody);
+
+            const npcHead = new THREE.Mesh(
+                new THREE.BoxGeometry(0.45, 0.45, 0.45),
+                new THREE.MeshLambertMaterial({ color: 0xffccaa })
+            );
+            npcHead.position.y = 1.6;
+            npcHead.castShadow = true;
+            npcHead.receiveShadow = true;
+            npc.add(npcHead);
+
+            const npcLegMat = new THREE.MeshLambertMaterial({ color: 0x333333 });
+            const npcLeftLeg = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.6, 0.25), npcLegMat);
+            npcLeftLeg.position.set(-0.2, 0.3, 0);
+            npcLeftLeg.castShadow = true;
+            npc.add(npcLeftLeg);
+
+            const npcRightLeg = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.6, 0.25), npcLegMat);
+            npcRightLeg.position.set(0.2, 0.3, 0);
+            npcRightLeg.castShadow = true;
+            npc.add(npcRightLeg);
+
+            npc.position.set(x, 0, z);
+
+            const npcState = {
+                group: npc,
+                hp: 100,
+                maxHp: 100,
+                axis,
+                dir,
+                speed: 1.8,
+                baseSpeed: 1.8,
+                alive: true,
+                fleeing: false,
+                fleeTimer: 0,
+                minCoord: ROUNDABOUT_RADIUS + 2,
+                maxCoord: WORLD_HALF - 2,
+                startX: x,
+                startZ: z,
+                startAxis: axis,
+                startDir: dir,
+                baseColor: color,
+            };
+
+            npcs.push(npcState);
+            scene.add(npc);
+
+            return npcState;
+        }
+
+        const SIDEWALK_OFFSET = ROAD_WIDTH / 2 + SIDEWALK_WIDTH / 2;
+        const npcColors = [0xaa5555, 0x55aa55, 0x5555aa, 0xaaaa55, 0xaa55aa, 0x55aaaa];
+
+        for (let i = 0; i < 3; i++) {
+            const x = 40 + i * 40;
+            createNPC(x,  SIDEWALK_OFFSET, 'x', (i % 2 === 0) ? 1 : -1, npcColors[i % npcColors.length]);
+            createNPC(x, -SIDEWALK_OFFSET, 'x', (i % 2 === 0) ? -1 : 1, npcColors[(i+1) % npcColors.length]);
+        }
+        for (let i = 0; i < 3; i++) {
+            const x = -(40 + i * 40);
+            createNPC(x,  SIDEWALK_OFFSET, 'x', (i % 2 === 0) ? 1 : -1, npcColors[(i+2) % npcColors.length]);
+            createNPC(x, -SIDEWALK_OFFSET, 'x', (i % 2 === 0) ? -1 : 1, npcColors[(i+3) % npcColors.length]);
+        }
+        for (let i = 0; i < 3; i++) {
+            const z = 40 + i * 40;
+            createNPC( SIDEWALK_OFFSET, z, 'z', (i % 2 === 0) ? 1 : -1, npcColors[(i+4) % npcColors.length]);
+            createNPC(-SIDEWALK_OFFSET, z, 'z', (i % 2 === 0) ? -1 : 1, npcColors[(i+5) % npcColors.length]);
+        }
+        for (let i = 0; i < 3; i++) {
+            const z = -(40 + i * 40);
+            createNPC( SIDEWALK_OFFSET, z, 'z', (i % 2 === 0) ? 1 : -1, npcColors[(i+0) % npcColors.length]);
+            createNPC(-SIDEWALK_OFFSET, z, 'z', (i % 2 === 0) ? -1 : 1, npcColors[(i+1) % npcColors.length]);
+        }
+
+        // ============================================================
         // STATE
         // ============================================================
         const state = {
@@ -523,6 +658,7 @@
             playerJumpVel: 0,
             isPunching: false,
             punchTimer: 0,
+            punchCooldown: 0,
             carSpeed: 0,
             carRotation: 0,
             carMaxSpeed: 200 / 3.6,
@@ -539,10 +675,12 @@
             rightPressed: false,
             gasPressed: false,
             brakePressed: false,
+            timeOfDay: 6 * 60,
+            daySpeed: 30,
         };
 
         // ============================================================
-        // JOYSTICK (hanya aktif saat jalan kaki)
+        // JOYSTICK
         // ============================================================
         const joystickArea = document.getElementById('joystick-area');
         const joystickKnob = document.getElementById('joystick-knob');
@@ -566,7 +704,7 @@
         }
 
         joystickArea.addEventListener('pointerdown', (e) => {
-            if (state.isDriving) return; // nonaktif saat menyetir
+            if (state.isDriving) return;
             e.preventDefault();
             joystickActive = true;
             joystickArea.setPointerCapture(e.pointerId);
@@ -592,7 +730,7 @@
         });
 
         // ============================================================
-        // TOMBOL AKSI PEMAIN
+        // TOMBOL AKSI
         // ============================================================
         document.getElementById('btn-jump').addEventListener('pointerdown', (e) => {
             e.preventDefault();
@@ -651,7 +789,57 @@
         }
 
         // ============================================================
-        // UI (v0.2: sembunyikan analog saat menyetir, posisi tombol baru)
+        // SIKLUS WAKTU (hanya UI & posisi matahari/bulan, TIDAK mengubah lampu)
+        // ============================================================
+        const clockDisplay = document.getElementById('clock-display');
+        const phaseDisplay = document.getElementById('phase-display');
+
+        function getPhaseInfo(timeMinutes) {
+            const t = timeMinutes;
+            if (t < 270) return { phase: 'night', label: '🌙 Malam' };
+            if (t < 390) return { phase: 'dawn', label: '🌅 Pagi' };
+            if (t < 660) return { phase: 'morning', label: '☀️ Pagi' };
+            if (t < 870) return { phase: 'noon', label: '🌞 Siang' };
+            if (t < 1050) return { phase: 'afternoon', label: '🌤️ Sore' };
+            if (t < 1170) return { phase: 'dusk', label: '🌇 Senja' };
+            return { phase: 'night', label: '🌙 Malam' };
+        }
+
+        function updateTimeOfDay() {
+            try {
+                const time = state.timeOfDay;
+                const info = getPhaseInfo(time);
+
+                // Posisi matahari & bulan (dekorasi)
+                const hour = time / 60;
+                const sunAngle = ((hour - 6) / 12) * Math.PI;
+                const orbitRadius = 220;
+                const sunX = Math.cos(sunAngle) * orbitRadius;
+                const sunY = Math.sin(sunAngle) * orbitRadius;
+
+                sunGroup.position.set(sunX, sunY, 80);
+                sunGroup.visible = sunY > -20;
+
+                const moonAngle = sunAngle + Math.PI;
+                const moonX = Math.cos(moonAngle) * orbitRadius;
+                const moonY = Math.sin(moonAngle) * orbitRadius;
+                moonGroup.position.set(moonX, moonY, 80);
+                moonGroup.visible = moonY > -20;
+
+                // UI
+                const hours = Math.floor(time / 60) % 24;
+                const minutes = Math.floor(time % 60);
+                const hh = String(hours).padStart(2, '0');
+                const mm = String(minutes).padStart(2, '0');
+                clockDisplay.textContent = `${hh}:${mm}`;
+                phaseDisplay.textContent = info.label;
+            } catch (err) {
+                console.error('updateTimeOfDay error:', err);
+            }
+        }
+
+        // ============================================================
+        // UI
         // ============================================================
         const playerUI       = document.getElementById('player-ui');
         const vehicleUI      = document.getElementById('vehicle-ui');
@@ -661,23 +849,20 @@
 
         function updateUI() {
             if (state.isDriving) {
-                // Mode menyetir
                 vehicleUI.classList.remove('hidden');
                 playerUI.classList.add('hidden');
-                joystickAreaEl.classList.add('hidden'); // analog dihapus saat menyetir
-                infoDiv.textContent = 'CWS v0.2 - 🚗 Menyetir | Tekan KELUAR untuk keluar';
+                joystickAreaEl.classList.add('hidden');
+                infoDiv.textContent = 'CWS v0.4 - 🚗 Menyetir | Tekan KELUAR untuk keluar';
             } else {
-                // Mode jalan kaki
                 vehicleUI.classList.add('hidden');
                 playerUI.classList.remove('hidden');
                 joystickAreaEl.classList.remove('hidden');
-                // Tombol MASUK hanya tampil saat dekat mobil
                 if (isNearCar()) {
                     enterBtn.classList.remove('hidden');
-                    infoDiv.textContent = 'CWS v0.2 - 🚗 Dekati mobil, tekan MASUK';
+                    infoDiv.textContent = 'CWS v0.4 - 🚗 Dekati mobil, tekan MASUK';
                 } else {
                     enterBtn.classList.add('hidden');
-                    infoDiv.textContent = 'CWS v0.2 - 🚶 Jalan';
+                    infoDiv.textContent = 'CWS v0.4 - 🚶 Jalan';
                 }
             }
         }
@@ -687,138 +872,299 @@
         // ============================================================
         const clock = new THREE.Clock();
 
+        const cameraLookAt = new THREE.Vector3(0, 1.5, 0);
+        const _offset = new THREE.Vector3();
+        const _targetPos = new THREE.Vector3();
+        const _lookTarget = new THREE.Vector3();
+
+        function dist2D(ax, az, bx, bz) {
+            const dx = ax - bx;
+            const dz = az - bz;
+            return Math.sqrt(dx * dx + dz * dz);
+        }
+
+        updateTimeOfDay();
+
         function animate() {
-            const delta = Math.min(clock.getDelta(), 0.1);
+            try {
+                const delta = Math.min(clock.getDelta(), 0.1);
 
-            if (!state.isDriving) {
-                // ---------- PEMAIN ----------
-                const moveX = state.moveInput.x;
-                const moveY = state.moveInput.y;
-                const speed = state.playerSpeed;
+                state.timeOfDay += state.daySpeed * delta;
+                if (state.timeOfDay >= 1440) state.timeOfDay -= 1440;
+                updateTimeOfDay();
 
-                const vel = new THREE.Vector3(moveX * speed, 0, -moveY * speed);
-
-                if (vel.length() > 0.1) {
-                    playerGroup.rotation.y = Math.atan2(vel.x, vel.z);
+                if (state.punchCooldown > 0) {
+                    state.punchCooldown -= delta;
                 }
 
-                playerGroup.position.x += vel.x * delta;
-                playerGroup.position.z += vel.z * delta;
+                // NPC
+                for (let i = 0; i < npcs.length; i++) {
+                    const npc = npcs[i];
+                    if (!npc.alive) continue;
 
-                // Batas dunia mengikuti panjang jalan
-                const limit = WORLD_HALF - 2;
-                playerGroup.position.x = Math.max(-limit, Math.min(limit, playerGroup.position.x));
-                playerGroup.position.z = Math.max(-limit, Math.min(limit, playerGroup.position.z));
+                    if (npc.fleeing) {
+                        npc.fleeTimer -= delta;
+                        const threat = state.isDriving ? carGroup.position : playerGroup.position;
+                        const dx = npc.group.position.x - threat.x;
+                        const dz = npc.group.position.z - threat.z;
+                        const dist = Math.sqrt(dx * dx + dz * dz) || 1;
+                        const fleeSpeed = npc.baseSpeed * 2.2;
+                        npc.group.position.x += (dx / dist) * fleeSpeed * delta;
+                        npc.group.position.z += (dz / dist) * fleeSpeed * delta;
+                        npc.group.rotation.y = Math.atan2(dx, dz);
+                        npc.group.position.x = Math.max(-WORLD_HALF + 2, Math.min(WORLD_HALF - 2, npc.group.position.x));
+                        npc.group.position.z = Math.max(-WORLD_HALF + 2, Math.min(WORLD_HALF - 2, npc.group.position.z));
+                        const t = performance.now() * 0.02;
+                        npc.group.children[3].position.z = Math.sin(t) * 0.15;
+                        npc.group.children[4].position.z = -Math.sin(t) * 0.15;
+                        if (npc.fleeTimer <= 0) {
+                            npc.fleeing = false;
+                        }
+                        continue;
+                    }
 
-                // Lompat
-                if (state.jumpPressed && state.playerOnGround) {
-                    state.playerJumpVel = 8;
-                    state.playerOnGround = false;
-                    state.jumpPressed = false;
+                    const speed = npc.baseSpeed;
+                    if (npc.axis === 'x') {
+                        npc.group.position.x += npc.dir * speed * delta;
+                        if (npc.group.position.x > npc.maxCoord) {
+                            npc.group.position.x = npc.maxCoord;
+                            npc.dir = -1;
+                        } else if (npc.group.position.x < npc.minCoord) {
+                            npc.group.position.x = npc.minCoord;
+                            npc.dir = 1;
+                        }
+                        npc.group.rotation.y = npc.dir > 0 ? Math.PI / 2 : -Math.PI / 2;
+                    } else {
+                        npc.group.position.z += npc.dir * speed * delta;
+                        if (npc.group.position.z > npc.maxCoord) {
+                            npc.group.position.z = npc.maxCoord;
+                            npc.dir = -1;
+                        } else if (npc.group.position.z < npc.minCoord) {
+                            npc.group.position.z = npc.minCoord;
+                            npc.dir = 1;
+                        }
+                        npc.group.rotation.y = npc.dir > 0 ? 0 : Math.PI;
+                    }
+
+                    const t = performance.now() * 0.008;
+                    npc.group.children[3].position.z = Math.sin(t) * 0.15;
+                    npc.group.children[4].position.z = -Math.sin(t) * 0.15;
                 }
-                if (!state.playerOnGround) {
-                    state.playerJumpVel -= 20 * delta;
-                    playerGroup.position.y += state.playerJumpVel * delta;
-                    if (playerGroup.position.y <= 0) {
+
+                // PEMAIN / KENDARAAN
+                if (!state.isDriving) {
+                    const moveX = state.moveInput.x;
+                    const moveY = state.moveInput.y;
+                    const speed = state.playerSpeed;
+
+                    const vel = new THREE.Vector3(moveX * speed, 0, -moveY * speed);
+
+                    if (vel.length() > 0.1) {
+                        playerGroup.rotation.y = Math.atan2(vel.x, vel.z);
+                    }
+
+                    playerGroup.position.x += vel.x * delta;
+                    playerGroup.position.z += vel.z * delta;
+
+                    const limit = WORLD_HALF - 2;
+                    playerGroup.position.x = Math.max(-limit, Math.min(limit, playerGroup.position.x));
+                    playerGroup.position.z = Math.max(-limit, Math.min(limit, playerGroup.position.z));
+
+                    if (state.jumpPressed && state.playerOnGround) {
+                        state.playerJumpVel = 8;
+                        state.playerOnGround = false;
+                        state.jumpPressed = false;
+                    }
+                    if (!state.playerOnGround) {
+                        state.playerJumpVel -= 20 * delta;
+                        playerGroup.position.y += state.playerJumpVel * delta;
+                        if (playerGroup.position.y <= 0) {
+                            playerGroup.position.y = 0;
+                            state.playerOnGround = true;
+                            state.playerJumpVel = 0;
+                        }
+                    }
+
+                    if (state.punchPressed) {
+                        state.isPunching = true;
+                        state.punchTimer = 0.2;
+                        state.punchCooldown = 0.45;
+                        state.punchPressed = false;
+                    }
+                    if (state.isPunching) {
+                        state.punchTimer -= delta;
+                        rightArm.position.z = -0.5 * Math.sin((0.2 - state.punchTimer) * 10);
+                        if (state.punchTimer <= 0) {
+                            state.isPunching = false;
+                            rightArm.position.z = 0;
+                        }
+                    }
+
+                    if (state.isPunching && state.punchTimer > 0.15) {
+                        for (let i = 0; i < npcs.length; i++) {
+                            const npc = npcs[i];
+                            if (!npc.alive || npc.fleeing) continue;
+                            const dist = dist2D(
+                                playerGroup.position.x, playerGroup.position.z,
+                                npc.group.position.x, npc.group.position.z
+                            );
+                            if (dist < 2.0) {
+                                npc.hp -= 35;
+                                npc.fleeing = true;
+                                npc.fleeTimer = 4.0;
+                                npc.group.children[0].material.color.setHex(0xff2222);
+                                setTimeout(() => {
+                                    if (npc.alive) npc.group.children[0].material.color.setHex(npc.baseColor);
+                                }, 150);
+                                if (npc.hp <= 0) {
+                                    npc.alive = false;
+                                    npc.group.rotation.z = Math.PI / 2;
+                                    npc.group.position.y = 0.35;
+                                    npc.group.children[0].material.color.setHex(0x555555);
+                                    npc.group.children[1].material.color.setHex(0x555555);
+                                }
+                            }
+                        }
+                    }
+
+                    if (state.enterPressed) {
+                        state.enterPressed = false;
+                        if (isNearCar()) {
+                            state.isDriving = true;
+                            playerGroup.visible = false;
+                            carGroup.position.copy(playerGroup.position);
+                            carGroup.position.y = 0;
+                            carGroup.rotation.y = playerGroup.rotation.y;
+                            state.carRotation = carGroup.rotation.y;
+                            state.carSpeed = 0;
+                        }
+                    }
+                } else {
+                    if (state.gasPressed) {
+                        state.carSpeed += state.carAccel * delta;
+                    }
+                    if (state.brakePressed) {
+                        state.carSpeed -= state.carBrakeDecel * delta;
+                        if (state.carSpeed < 0) state.carSpeed = 0;
+                    }
+                    state.carSpeed *= (1 - 0.5 * delta);
+
+                    if (state.carSpeed > state.carMaxSpeed) state.carSpeed = state.carMaxSpeed;
+                    if (state.carSpeed < 0) state.carSpeed = 0;
+
+                    if (state.leftPressed) {
+                        state.carRotation += state.carTurnSpeed * delta * (state.carSpeed / 10 + 0.5);
+                    }
+                    if (state.rightPressed) {
+                        state.carRotation -= state.carTurnSpeed * delta * (state.carSpeed / 10 + 0.5);
+                    }
+
+                    const forward = new THREE.Vector3(
+                        Math.sin(state.carRotation), 0, Math.cos(state.carRotation)
+                    );
+                    carGroup.position.x += forward.x * state.carSpeed * delta;
+                    carGroup.position.z += forward.z * state.carSpeed * delta;
+                    carGroup.rotation.y = state.carRotation;
+
+                    const limit = WORLD_HALF - 2;
+                    carGroup.position.x = Math.max(-limit, Math.min(limit, carGroup.position.x));
+                    carGroup.position.z = Math.max(-limit, Math.min(limit, carGroup.position.z));
+
+                    if (Math.abs(state.carSpeed) > 1) {
+                        for (let i = 0; i < npcs.length; i++) {
+                            const npc = npcs[i];
+                            if (!npc.alive) continue;
+
+                            const dist = dist2D(
+                                carGroup.position.x, carGroup.position.z,
+                                npc.group.position.x, npc.group.position.z
+                            );
+                            if (dist < 2.8) {
+                                const speedKmh = Math.abs(state.carSpeed) * 3.6;
+                                let damage;
+                                if (speedKmh < 20) damage = 20;
+                                else if (speedKmh < 60) damage = 50;
+                                else damage = 100;
+
+                                npc.hp -= damage;
+
+                                const knockDir = new THREE.Vector3(
+                                    npc.group.position.x - carGroup.position.x, 0,
+                                    npc.group.position.z - carGroup.position.z
+                                ).normalize();
+                                const knockStrength = Math.min(3.0, Math.abs(state.carSpeed) * 0.1);
+                                npc.group.position.x += knockDir.x * knockStrength;
+                                npc.group.position.z += knockDir.z * knockStrength;
+
+                                if (npc.hp > 0) {
+                                    npc.fleeing = true;
+                                    npc.fleeTimer = 5.0;
+                                    npc.group.children[0].material.color.setHex(0xff2222);
+                                    setTimeout(() => {
+                                        if (npc.alive) npc.group.children[0].material.color.setHex(npc.baseColor);
+                                    }, 150);
+                                } else {
+                                    npc.alive = false;
+                                    npc.group.rotation.z = Math.PI / 2;
+                                    npc.group.position.y = 0.35;
+                                    npc.group.children[0].material.color.setHex(0x555555);
+                                    npc.group.children[1].material.color.setHex(0x555555);
+                                }
+                            }
+                        }
+                    }
+
+                    if (state.exitPressed) {
+                        state.exitPressed = false;
+                        state.isDriving = false;
+                        playerGroup.visible = true;
+                        const side = new THREE.Vector3(
+                            Math.cos(state.carRotation), 0, -Math.sin(state.carRotation)
+                        );
+                        playerGroup.position.copy(carGroup.position);
+                        playerGroup.position.addScaledVector(side, 2.0);
                         playerGroup.position.y = 0;
-                        state.playerOnGround = true;
-                        state.playerJumpVel = 0;
-                    }
-                }
-
-                // Pukul
-                if (state.punchPressed) {
-                    state.isPunching = true;
-                    state.punchTimer = 0.2;
-                    state.punchPressed = false;
-                }
-                if (state.isPunching) {
-                    state.punchTimer -= delta;
-                    rightArm.position.z = -0.5 * Math.sin((0.2 - state.punchTimer) * 10);
-                    if (state.punchTimer <= 0) {
-                        state.isPunching = false;
-                        rightArm.position.z = 0;
-                    }
-                }
-
-                // MASUK kendaraan (tombol MASUK)
-                if (state.enterPressed) {
-                    state.enterPressed = false;
-                    if (isNearCar()) {
-                        state.isDriving = true;
-                        playerGroup.visible = false;
-                        carGroup.position.copy(playerGroup.position);
-                        carGroup.position.y = 0;
-                        carGroup.rotation.y = playerGroup.rotation.y;
-                        state.carRotation = carGroup.rotation.y;
                         state.carSpeed = 0;
                     }
                 }
-            } else {
-                // ---------- KENDARAAN ----------
-                if (state.gasPressed) {
-                    state.carSpeed += state.carAccel * delta;
-                }
-                if (state.brakePressed) {
-                    state.carSpeed -= state.carBrakeDecel * delta;
-                    if (state.carSpeed < 0) state.carSpeed = 0;
-                }
-                state.carSpeed *= (1 - 0.5 * delta);
 
-                if (state.carSpeed > state.carMaxSpeed) state.carSpeed = state.carMaxSpeed;
-                if (state.carSpeed < 0) state.carSpeed = 0;
+                // KAMERA
+                if (!state.isDriving) {
+                    _offset.set(0, 3.5, -6);
+                    _offset.applyQuaternion(playerGroup.quaternion);
+                    _targetPos.copy(playerGroup.position).add(_offset);
+                    _lookTarget.copy(playerGroup.position).add(new THREE.Vector3(0, 1.5, 0));
 
-                if (state.leftPressed) {
-                    state.carRotation += state.carTurnSpeed * delta * (state.carSpeed / 10 + 0.5);
+                    camera.position.lerp(_targetPos, 0.12);
+                    cameraLookAt.lerp(_lookTarget, 0.15);
+                    camera.lookAt(cameraLookAt);
+
+                    if (Math.abs(camera.fov - 60) > 0.5) {
+                        camera.fov += (60 - camera.fov) * 0.1;
+                        camera.updateProjectionMatrix();
+                    }
+                } else {
+                    _offset.set(0, 2.8, -5);
+                    _offset.applyQuaternion(carGroup.quaternion);
+                    _targetPos.copy(carGroup.position).add(_offset);
+                    _lookTarget.copy(carGroup.position).add(new THREE.Vector3(0, 1.2, 0));
+
+                    camera.position.lerp(_targetPos, 0.18);
+                    cameraLookAt.lerp(_lookTarget, 0.25);
+                    camera.lookAt(cameraLookAt);
+
+                    if (Math.abs(camera.fov - 55) > 0.5) {
+                        camera.fov += (55 - camera.fov) * 0.1;
+                        camera.updateProjectionMatrix();
+                    }
                 }
-                if (state.rightPressed) {
-                    state.carRotation -= state.carTurnSpeed * delta * (state.carSpeed / 10 + 0.5);
-                }
 
-                const forward = new THREE.Vector3(
-                    Math.sin(state.carRotation), 0, Math.cos(state.carRotation)
-                );
-                carGroup.position.x += forward.x * state.carSpeed * delta;
-                carGroup.position.z += forward.z * state.carSpeed * delta;
-                carGroup.rotation.y = state.carRotation;
-
-                const limit = WORLD_HALF - 2;
-                carGroup.position.x = Math.max(-limit, Math.min(limit, carGroup.position.x));
-                carGroup.position.z = Math.max(-limit, Math.min(limit, carGroup.position.z));
-
-                // KELUAR kendaraan (tombol KELUAR)
-                if (state.exitPressed) {
-                    state.exitPressed = false;
-                    state.isDriving = false;
-                    playerGroup.visible = true;
-                    // Tempatkan pemain di samping mobil
-                    const side = new THREE.Vector3(
-                        Math.cos(state.carRotation), 0, -Math.sin(state.carRotation)
-                    );
-                    playerGroup.position.copy(carGroup.position);
-                    playerGroup.position.addScaledVector(side, 2.0);
-                    playerGroup.position.y = 0;
-                    state.carSpeed = 0;
-                }
+                updateUI();
+                renderer.render(scene, camera);
+            } catch (err) {
+                console.error('animate error:', err);
             }
 
-            // ---------- KAMERA THIRD PERSON BACK ----------
-            if (!state.isDriving) {
-                const offset = new THREE.Vector3(0, 3.5, -6);
-                offset.applyQuaternion(playerGroup.quaternion);
-                const target = playerGroup.position.clone().add(offset);
-                camera.position.lerp(target, 0.1);
-                camera.lookAt(playerGroup.position.clone().add(new THREE.Vector3(0, 1.5, 0)));
-            } else {
-                const offset = new THREE.Vector3(0, 4.5, -8);
-                offset.applyQuaternion(carGroup.quaternion);
-                const target = carGroup.position.clone().add(offset);
-                camera.position.lerp(target, 0.1);
-                camera.lookAt(carGroup.position.clone().add(new THREE.Vector3(0, 1.5, 0)));
-            }
-
-            updateUI();
-            renderer.render(scene, camera);
             requestAnimationFrame(animate);
         }
 
@@ -831,7 +1177,6 @@
         animate();
         updateUI();
 
-        // Reset tombol sekali-pencet
         setInterval(() => {
             state.jumpPressed = false;
             state.punchPressed = false;
