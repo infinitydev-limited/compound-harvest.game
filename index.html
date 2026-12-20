@@ -523,14 +523,12 @@
         // ============================================================
         // MATAHARI & BULAN (v0.4)
         // ============================================================
-        // Matahari: bola kuning menyala
         const sunGroup = new THREE.Group();
         const sunMesh = new THREE.Mesh(
             new THREE.SphereGeometry(12, 24, 24),
             new THREE.MeshBasicMaterial({ color: 0xffdd44 })
         );
         sunGroup.add(sunMesh);
-        // Halo matahari
         const sunHalo = new THREE.Mesh(
             new THREE.SphereGeometry(18, 24, 24),
             new THREE.MeshBasicMaterial({ color: 0xffdd44, transparent: true, opacity: 0.25 })
@@ -538,7 +536,6 @@
         sunGroup.add(sunHalo);
         scene.add(sunGroup);
 
-        // Bulan: bola pucat dengan kawah sederhana
         const moonGroup = new THREE.Group();
         const moonMesh = new THREE.Mesh(
             new THREE.SphereGeometry(9, 24, 24),
@@ -552,21 +549,17 @@
         moonGroup.add(moonHalo);
         scene.add(moonGroup);
 
-        // Cahaya bulan (tambahan halus saat malam)
         const moonLight = new THREE.PointLight(0x99aaff, 0, 400);
         scene.add(moonLight);
 
         // ============================================================
         // NPC PEDESTRIAN (v0.4)
         // ============================================================
-        // Daftar NPC
         const npcs = [];
 
-        // Fungsi membuat NPC
         function createNPC(x, z, axis, dir, color) {
             const npc = new THREE.Group();
 
-            // Badan
             const npcBody = new THREE.Mesh(
                 new THREE.BoxGeometry(0.7, 1.1, 0.45),
                 new THREE.MeshStandardMaterial({ color })
@@ -576,7 +569,6 @@
             npcBody.receiveShadow = true;
             npc.add(npcBody);
 
-            // Kepala
             const npcHead = new THREE.Mesh(
                 new THREE.BoxGeometry(0.45, 0.45, 0.45),
                 new THREE.MeshStandardMaterial({ color: 0xffccaa })
@@ -586,7 +578,6 @@
             npcHead.receiveShadow = true;
             npc.add(npcHead);
 
-            // Kaki
             const npcLegMat = new THREE.MeshStandardMaterial({ color: 0x333333 });
             const npcLeftLeg = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.6, 0.25), npcLegMat);
             npcLeftLeg.position.set(-0.2, 0.3, 0);
@@ -600,26 +591,24 @@
 
             npc.position.set(x, 0, z);
 
-            // State NPC
             const npcState = {
                 group: npc,
                 hp: 100,
                 maxHp: 100,
-                axis,          // 'x' atau 'z' (arah gerak awal)
-                dir,           // +1 atau -1
+                axis,
+                dir,
                 speed: 1.8,
                 baseSpeed: 1.8,
                 alive: true,
                 fleeing: false,
                 fleeTimer: 0,
-                // Batas wilayah jalan
                 minCoord: ROUNDABOUT_RADIUS + 2,
                 maxCoord: WORLD_HALF - 2,
-                // Posisi awal untuk reset
                 startX: x,
                 startZ: z,
                 startAxis: axis,
                 startDir: dir,
+                baseColor: color,
             };
 
             npcs.push(npcState);
@@ -628,33 +617,24 @@
             return npcState;
         }
 
-        // Buat beberapa NPC di trotoar ke-4 jalan
-        // Trotoar berada di samping aspal: offset = ROAD_WIDTH/2 + SIDEWALK_WIDTH/2 = 4.75
-        const SIDEWALK_OFFSET = ROAD_WIDTH / 2 + SIDEWALK_WIDTH / 2; // 4.75
+        const SIDEWALK_OFFSET = ROAD_WIDTH / 2 + SIDEWALK_WIDTH / 2;
         const npcColors = [0xaa5555, 0x55aa55, 0x5555aa, 0xaaaa55, 0xaa55aa, 0x55aaaa];
 
-        // Jalan Timur (+X): trotoar atas & bawah (z = ±4.75), bergerak di sumbu X
         for (let i = 0; i < 3; i++) {
             const x = 40 + i * 40;
             createNPC(x,  SIDEWALK_OFFSET, 'x', (i % 2 === 0) ? 1 : -1, npcColors[i % npcColors.length]);
             createNPC(x, -SIDEWALK_OFFSET, 'x', (i % 2 === 0) ? -1 : 1, npcColors[(i+1) % npcColors.length]);
         }
-
-        // Jalan Barat (-X): trotoar atas & bawah
         for (let i = 0; i < 3; i++) {
             const x = -(40 + i * 40);
             createNPC(x,  SIDEWALK_OFFSET, 'x', (i % 2 === 0) ? 1 : -1, npcColors[(i+2) % npcColors.length]);
             createNPC(x, -SIDEWALK_OFFSET, 'x', (i % 2 === 0) ? -1 : 1, npcColors[(i+3) % npcColors.length]);
         }
-
-        // Jalan Selatan (+Z): trotoar kiri & kanan (x = ±4.75), bergerak di sumbu Z
         for (let i = 0; i < 3; i++) {
             const z = 40 + i * 40;
             createNPC( SIDEWALK_OFFSET, z, 'z', (i % 2 === 0) ? 1 : -1, npcColors[(i+4) % npcColors.length]);
             createNPC(-SIDEWALK_OFFSET, z, 'z', (i % 2 === 0) ? -1 : 1, npcColors[(i+5) % npcColors.length]);
         }
-
-        // Jalan Utara (-Z): trotoar kiri & kanan
         for (let i = 0; i < 3; i++) {
             const z = -(40 + i * 40);
             createNPC( SIDEWALK_OFFSET, z, 'z', (i % 2 === 0) ? 1 : -1, npcColors[(i+0) % npcColors.length]);
@@ -688,7 +668,9 @@
             gasPressed: false,
             brakePressed: false,
             timeOfDay: 6 * 60,
-            daySpeed: 10,
+            // v0.4 FIX: percepat siklus agar terlihat jelas
+            // 30 menit game per detik nyata → 24 jam = 48 detik
+            daySpeed: 30,
         };
 
         // ============================================================
@@ -801,7 +783,7 @@
         }
 
         // ============================================================
-        // SIKLUS WAKTU
+        // SIKLUS WAKTU (v0.4 FIX: lerpColor mengembalikan Color BARU)
         // ============================================================
         const clockDisplay = document.getElementById('clock-display');
         const phaseDisplay = document.getElementById('phase-display');
@@ -852,20 +834,14 @@
             return { phase: 'night', label: '🌙 Malam' };
         }
 
-        const _c1 = new THREE.Color();
-        const _c2 = new THREE.Color();
-        const _cOut = new THREE.Color();
+        // FIX: lerpColor mengembalikan Color BARU (clone)
         function lerpColor(c1, c2, t) {
-            _c1.copy(c1);
-            _c2.copy(c2);
-            _cOut.copy(_c1).lerp(_c2, t);
-            return _cOut;
+            return c1.clone().lerp(c2, t);
         }
 
         function updateTimeOfDay() {
             const time = state.timeOfDay;
             const info = getPhaseInfo(time);
-            const phase = info.phase;
 
             const ranges = [
                 { name: 'night',    start: 0,    end: 270 },
@@ -897,6 +873,7 @@
                 blend = Math.min(1, Math.max(0, blend));
             }
 
+            // FIX: hasilkan Color BARU untuk langit, matahari, dst.
             const cSky = lerpColor(skyColors[currentRange.name], skyColors[nextRange.name], blend);
             const cSun = lerpColor(sunColors[currentRange.name], sunColors[nextRange.name], blend);
 
@@ -905,7 +882,8 @@
             const iAmb = ambientIntensity[currentRange.name] +
                 (ambientIntensity[nextRange.name] - ambientIntensity[currentRange.name]) * blend;
 
-            scene.background.copy(cSky);
+            // Assign Color baru (bukan referensi bersama)
+            scene.background = cSky;
             scene.fog.color.copy(cSky);
 
             dirLight.color.copy(cSun);
@@ -913,40 +891,28 @@
             ambientLight.intensity = iAmb;
 
             // ========================================================
-            // POSISI MATAHARI & BULAN (v0.4)
+            // POSISI MATAHARI & BULAN
             // ========================================================
-            const hour = time / 60; // 0..24
-            // Matahari: terbit di timur (06:00), terbenam di barat (18:00)
-            // Sudut matahari: 0 jam = -90° (di bawah), 6 jam = 0° (horizon timur),
-            // 12 jam = 90° (atas), 18 jam = 180° (horizon barat)
-            // Kita pakai: angle = (hour - 6) / 12 * PI → 6:00 = 0, 12:00 = PI/2, 18:00 = PI
-            // Posisi X = cos(angle) * R (timur = +X saat angle 0)
-            // Posisi Y = sin(angle) * R
+            const hour = time / 60;
             const sunAngle = ((hour - 6) / 12) * Math.PI;
             const orbitRadius = 220;
             const sunX = Math.cos(sunAngle) * orbitRadius;
             const sunY = Math.sin(sunAngle) * orbitRadius;
 
-            // Matahari hanya terlihat saat di atas horizon (Y > -10)
             sunGroup.position.set(sunX, sunY, 80);
-            // Skala matahari membesar di horizon (efek atmosfer)
             const horizonFactor = Math.abs(Math.sin(sunAngle));
             const sunScale = 1.0 + (1.0 - horizonFactor) * 0.6;
             sunGroup.scale.setScalar(sunScale);
             sunGroup.visible = sunY > -20;
 
-            // Bulan: terbit di barat (18:00), terbenam di timur (06:00)
-            // Sudut bulan = sudut matahari + PI (berlawanan)
             const moonAngle = sunAngle + Math.PI;
             const moonX = Math.cos(moonAngle) * orbitRadius;
             const moonY = Math.sin(moonAngle) * orbitRadius;
             moonGroup.position.set(moonX, moonY, 80);
             moonGroup.visible = moonY > -20;
 
-            // Cahaya bulan: aktif saat malam dan bulan di atas horizon
             if (moonY > -10) {
                 moonLight.position.set(moonX, moonY, 80);
-                // Intensitas bulan mengikuti ketinggian dan siklus malam
                 const nightFactor = (moonY > 0) ? Math.min(1, moonY / 100) : 0;
                 moonLight.intensity = 0.6 * nightFactor;
             } else {
@@ -1001,12 +967,14 @@
         const _targetPos = new THREE.Vector3();
         const _lookTarget = new THREE.Vector3();
 
-        // Helper: tabrakan lingkaran sederhana
         function dist2D(ax, az, bx, bz) {
             const dx = ax - bx;
             const dz = az - bz;
             return Math.sqrt(dx * dx + dz * dz);
         }
+
+        // Panggil sekali di awal agar pencahayaan & langit sesuai waktu awal
+        updateTimeOfDay();
 
         function animate() {
             const delta = Math.min(clock.getDelta(), 0.1);
@@ -1016,22 +984,19 @@
             if (state.timeOfDay >= 1440) state.timeOfDay -= 1440;
             updateTimeOfDay();
 
-            // Cooldown pukul
             if (state.punchCooldown > 0) {
                 state.punchCooldown -= delta;
             }
 
             // ========================================================
-            // UPDATE NPC (v0.4)
+            // UPDATE NPC
             // ========================================================
             for (let i = 0; i < npcs.length; i++) {
                 const npc = npcs[i];
                 if (!npc.alive) continue;
 
-                // Jika kabur
                 if (npc.fleeing) {
                     npc.fleeTimer -= delta;
-                    // Kabur menjauh dari pemain (atau mobil jika menyetir)
                     const threat = state.isDriving ? carGroup.position : playerGroup.position;
                     const dx = npc.group.position.x - threat.x;
                     const dz = npc.group.position.z - threat.z;
@@ -1039,27 +1004,21 @@
                     const fleeSpeed = npc.baseSpeed * 2.2;
                     npc.group.position.x += (dx / dist) * fleeSpeed * delta;
                     npc.group.position.z += (dz / dist) * fleeSpeed * delta;
-                    // Hadapkan ke arah kabur
                     npc.group.rotation.y = Math.atan2(dx, dz);
-                    // Batasi dunia
                     npc.group.position.x = Math.max(-WORLD_HALF + 2, Math.min(WORLD_HALF - 2, npc.group.position.x));
                     npc.group.position.z = Math.max(-WORLD_HALF + 2, Math.min(WORLD_HALF - 2, npc.group.position.z));
-                    // Animasi kaki sederhana
                     const t = performance.now() * 0.02;
                     npc.group.children[3].position.z = Math.sin(t) * 0.15;
                     npc.group.children[4].position.z = -Math.sin(t) * 0.15;
-                    // Selesai kabur
                     if (npc.fleeTimer <= 0) {
                         npc.fleeing = false;
                     }
                     continue;
                 }
 
-                // Patroli normal: bergerak di sumbu axis
                 const speed = npc.baseSpeed;
                 if (npc.axis === 'x') {
                     npc.group.position.x += npc.dir * speed * delta;
-                    // Balik arah jika melewati batas
                     if (npc.group.position.x > npc.maxCoord) {
                         npc.group.position.x = npc.maxCoord;
                         npc.dir = -1;
@@ -1067,7 +1026,6 @@
                         npc.group.position.x = npc.minCoord;
                         npc.dir = 1;
                     }
-                    // Hadapkan ke arah gerak
                     npc.group.rotation.y = npc.dir > 0 ? Math.PI / 2 : -Math.PI / 2;
                 } else {
                     npc.group.position.z += npc.dir * speed * delta;
@@ -1081,7 +1039,6 @@
                     npc.group.rotation.y = npc.dir > 0 ? 0 : Math.PI;
                 }
 
-                // Animasi kaki berjalan
                 const t = performance.now() * 0.008;
                 npc.group.children[3].position.z = Math.sin(t) * 0.15;
                 npc.group.children[4].position.z = -Math.sin(t) * 0.15;
@@ -1091,7 +1048,6 @@
             // PEMAIN / KENDARAAN
             // ========================================================
             if (!state.isDriving) {
-                // ---------- PEMAIN ----------
                 const moveX = state.moveInput.x;
                 const moveY = state.moveInput.y;
                 const speed = state.playerSpeed;
@@ -1124,7 +1080,6 @@
                     }
                 }
 
-                // Pukul
                 if (state.punchPressed) {
                     state.isPunching = true;
                     state.punchTimer = 0.2;
@@ -1140,7 +1095,6 @@
                     }
                 }
 
-                // Cek pukulan mengenai NPC (saat pukulan baru dimulai)
                 if (state.isPunching && state.punchTimer > 0.15) {
                     for (let i = 0; i < npcs.length; i++) {
                         const npc = npcs[i];
@@ -1150,18 +1104,14 @@
                             npc.group.position.x, npc.group.position.z
                         );
                         if (dist < 2.0) {
-                            // NPC kena pukul
                             npc.hp -= 35;
-                            // Kabur
                             npc.fleeing = true;
                             npc.fleeTimer = 4.0;
-                            // Efek visual: NPC berkedip merah
                             npc.group.children[0].material.color.setHex(0xff2222);
                             setTimeout(() => {
-                                if (npc.alive) npc.group.children[0].material.color.setHex(0xaa5555);
+                                if (npc.alive) npc.group.children[0].material.color.setHex(npc.baseColor);
                             }, 150);
                             if (npc.hp <= 0) {
-                                // NPC tumbang
                                 npc.alive = false;
                                 npc.group.rotation.z = Math.PI / 2;
                                 npc.group.position.y = 0.35;
@@ -1172,7 +1122,6 @@
                     }
                 }
 
-                // MASUK kendaraan
                 if (state.enterPressed) {
                     state.enterPressed = false;
                     if (isNearCar()) {
@@ -1186,7 +1135,6 @@
                     }
                 }
             } else {
-                // ---------- KENDARAAN ----------
                 if (state.gasPressed) {
                     state.carSpeed += state.carAccel * delta;
                 }
@@ -1217,9 +1165,6 @@
                 carGroup.position.x = Math.max(-limit, Math.min(limit, carGroup.position.x));
                 carGroup.position.z = Math.max(-limit, Math.min(limit, carGroup.position.z));
 
-                // ====================================================
-                // TABRAK NPC (v0.4)
-                // ====================================================
                 if (Math.abs(state.carSpeed) > 1) {
                     for (let i = 0; i < npcs.length; i++) {
                         const npc = npcs[i];
@@ -1229,9 +1174,7 @@
                             carGroup.position.x, carGroup.position.z,
                             npc.group.position.x, npc.group.position.z
                         );
-                        // Radius tabrakan mobil (setengah panjang mobil + sedikit)
                         if (dist < 2.8) {
-                            // Damage berdasarkan kecepatan
                             const speedKmh = Math.abs(state.carSpeed) * 3.6;
                             let damage;
                             if (speedKmh < 20) damage = 20;
@@ -1240,7 +1183,6 @@
 
                             npc.hp -= damage;
 
-                            // Efek visual: NPC terlempar
                             const knockDir = new THREE.Vector3(
                                 npc.group.position.x - carGroup.position.x, 0,
                                 npc.group.position.z - carGroup.position.z
@@ -1249,16 +1191,14 @@
                             npc.group.position.x += knockDir.x * knockStrength;
                             npc.group.position.z += knockDir.z * knockStrength;
 
-                            // NPC kabur jika masih hidup
                             if (npc.hp > 0) {
                                 npc.fleeing = true;
                                 npc.fleeTimer = 5.0;
                                 npc.group.children[0].material.color.setHex(0xff2222);
                                 setTimeout(() => {
-                                    if (npc.alive) npc.group.children[0].material.color.setHex(0xaa5555);
+                                    if (npc.alive) npc.group.children[0].material.color.setHex(npc.baseColor);
                                 }, 150);
                             } else {
-                                // Tumbang
                                 npc.alive = false;
                                 npc.group.rotation.z = Math.PI / 2;
                                 npc.group.position.y = 0.35;
@@ -1269,7 +1209,6 @@
                     }
                 }
 
-                // KELUAR kendaraan
                 if (state.exitPressed) {
                     state.exitPressed = false;
                     state.isDriving = false;
