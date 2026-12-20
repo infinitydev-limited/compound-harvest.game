@@ -1,112 +1,135 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="id">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Open City 3D</title>
 <style>
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;font-family:Arial,sans-serif;background:#111;color:#fff}
-#game{position:fixed;inset:0}canvas{display:block}
-.panel{position:fixed;z-index:5;background:rgba(15,20,28,.92);border:1px solid #ffffff30;border-radius:14px;padding:18px;box-shadow:0 8px 30px #0007}
-#mainMenu{inset:0;display:flex;align-items:center;justify-content:center;text-align:center;background:linear-gradient(135deg,#b9a77b,#e7a4b8)}
-#mainMenu .card{background:#182333eF;padding:32px 26px;border-radius:20px;width:min(90%,360px)}
-h1{margin:0 0 8px;font-size:34px}p{color:#d5dbe4}
-button,select{border:0;border-radius:10px;padding:12px 18px;font-size:15px;font-weight:bold;cursor:pointer}
-.primary{background:#e9b2c2;color:#172334;width:100%;margin-top:12px}
-.secondary{background:#d7c49b;color:#172334;width:100%;margin-top:10px}
-#settings{display:none;left:50%;top:50%;transform:translate(-50%,-50%);width:min(90%,380px)}
-#settings h2{margin:0 0 18px}#settings label{display:block;margin:14px 0 6px}
-#settings select{width:100%;background:#e8e8e8}
-#hud{display:none;position:fixed;z-index:20;inset:0;pointer-events:none}
-#fps{position:absolute;top:12px;left:12px;background:#0009;padding:7px 10px;border-radius:7px;font-size:12px}
-#hint{position:absolute;top:12px;left:50%;transform:translateX(-50%);background:#000a;padding:9px 13px;border-radius:8px;font-size:13px;white-space:nowrap}
-#interact{position:absolute;right:22px;bottom:175px;pointer-events:auto;display:none}
-#controls{position:absolute;inset:0;z-index:10;pointer-events:none}
-#stickBase{position:absolute;left:25px;bottom:28px;width:128px;height:128px;border-radius:50%;background:#ffffff35;border:2px solid #ffffff88;pointer-events:auto;touch-action:none;z-index:11;display:block}
-#stick{position:absolute;width:54px;height:54px;left:35px;top:35px;border-radius:50%;background:#ffffffc9;pointer-events:none}
-.action{position:absolute;right:22px;width:62px;height:62px;border-radius:50%;background:#1d2e45ee;color:white;border:2px solid #ffffffaa;pointer-events:auto;padding:0;z-index:12;display:block;touch-action:manipulation}
-#jump{bottom:28px}#punch{bottom:100px}#crouch{bottom:172px}
-#back{position:absolute;top:12px;right:12px;pointer-events:auto;background:#172334dd;color:#fff;padding:9px 12px}
-@media(min-width:800px){#stickBase{left:38px;bottom:38px}#jump{right:35px;bottom:38px}#punch{right:110px;bottom:38px}#crouch{right:185px;bottom:38px}}
+:root{--panel:#172536ee;--accent:#e8b4c2;--cream:#d7c69f}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#91a9b5;font-family:Arial,sans-serif;color:#fff;touch-action:none}
+#game{position:fixed;inset:0;z-index:0}canvas{display:block;width:100%;height:100%}
+.hidden{display:none!important}
+#mainMenu{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#b8aa7c,#e6a9bb);padding:20px}
+.menuCard{width:min(92vw,390px);padding:28px;background:#152438f2;border:1px solid #ffffff44;border-radius:20px;text-align:center;box-shadow:0 18px 55px #0005}
+h1{font-size:32px;letter-spacing:1px;margin:0 0 8px}h2{font-size:22px;margin:0 0 16px}h3{font-size:16px;margin:18px 0 8px;color:#f1d6dc}
+.sub{font-size:13px;color:#d4dce5;line-height:1.5;margin:0 0 18px}
+button,select{font:700 14px Arial;border:0;border-radius:10px;padding:12px 15px}
+.menuBtn{display:block;width:100%;margin-top:11px;background:var(--accent);color:#1a2939}
+.menuBtn.alt{background:var(--cream)}
+#settings{position:fixed;z-index:40;inset:0;display:flex;align-items:center;justify-content:center;padding:16px;background:#08111dcc}
+.settingsCard{width:min(94vw,440px);max-height:90vh;overflow:auto;background:#172536;border:1px solid #ffffff35;border-radius:17px;padding:20px}
+.settingRow{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 0;font-size:14px}
+.settingRow select{width:46%;background:#f3f1ec;color:#182536}
+.settingsActions{display:flex;gap:10px;margin-top:20px}.settingsActions button{flex:1;background:var(--accent);color:#172536}.settingsActions button:last-child{background:var(--cream)}
+#hud{position:fixed;z-index:20;inset:0;display:none;pointer-events:none}
+#fps{position:absolute;top:10px;left:10px;background:#07111dcc;padding:7px 9px;border-radius:7px;font-size:12px}
+#status{position:absolute;top:10px;left:50%;transform:translateX(-50%);max-width:62vw;text-align:center;background:#07111dcc;padding:8px 11px;border-radius:8px;font-size:12px}
+#menuSmall{position:absolute;right:10px;top:10px;pointer-events:auto;background:#172536eF;color:#fff;padding:9px 12px}
+#interact{position:absolute;right:22px;bottom:250px;display:none;pointer-events:auto;background:#e9c3ce;color:#182536;border:2px solid #fff;font-size:12px}
+#joystick{position:absolute;left:22px;bottom:24px;width:142px;height:142px;border-radius:50%;background:#16283b66;border:2px solid #ffffffaa;pointer-events:auto;touch-action:none;z-index:22}
+#stickKnob{position:absolute;left:43px;top:43px;width:52px;height:52px;border-radius:50%;background:#f3e8e8e8;border:2px solid #fff;box-shadow:0 2px 8px #0006;pointer-events:none}
+.action{position:absolute;right:20px;width:66px;height:66px;border-radius:50%;background:#172b43eF;color:white;border:2px solid #ffffffcc;pointer-events:auto;z-index:23;padding:0;touch-action:manipulation;font-size:11px}
+#jump{bottom:25px}#punch{bottom:101px}#crouch{bottom:177px}
+#toast{position:absolute;left:50%;bottom:185px;transform:translateX(-50%);background:#101c2bdd;border-radius:8px;padding:8px 12px;font-size:12px;display:none;white-space:nowrap}
+@media(min-width:850px){#joystick{left:36px;bottom:30px}#jump{right:35px;bottom:35px}#punch{right:112px;bottom:35px}#crouch{right:189px;bottom:35px}#interact{bottom:115px;right:270px}}
 </style>
 </head>
 <body>
 <div id="game"></div>
-<div id="mainMenu">
- <div class="card">
-  <h1>OPEN CITY 3D</h1><p>Eksplorasi kota dalam perspektif orang ketiga</p>
-  <button class="primary" id="play">MAIN</button>
-  <button class="secondary" id="openSettings">PENGATURAN</button>
- </div>
-</div>
-<div id="settings" class="panel">
- <h2>Pengaturan</h2>
- <label for="quality">Resolusi</label>
- <select id="quality"><option value="low">Rendah</option><option value="medium" selected>Sedang</option><option value="high">Tinggi</option></select>
- <label for="showFps">Tampilkan indikator FPS</label>
- <select id="showFps"><option value="yes">Ya</option><option value="no" selected>Tidak</option></select>
- <button class="primary" id="saveSettings">SIMPAN</button>
- <button class="secondary" id="closeSettings">KEMBALI</button>
-</div>
-<div id="hud">
- <div id="fps">FPS: --</div><div id="hint">WASD / joystick untuk bergerak</div>
- <button id="back">MENU</button><button id="interact" class="action" style="border-radius:12px;width:auto;padding:0 15px">MASUK</button>
- <div id="controls">
-  <div id="stickBase"><div id="stick"></div></div>
-  <button class="action" id="jump">LOMPAT</button>
-  <button class="action" id="punch">PUKUL</button>
-  <button class="action" id="crouch">JONGKOK</button>
- </div>
-</div>
-<script type="module">
-import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 
-const root=document.getElementById('game');
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x9bb7c9);scene.fog=new THREE.Fog(0x9bb7c9,90,260);
-const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,600);
+<div id="mainMenu">
+ <div class="menuCard">
+  <h1>OPEN CITY 3D</h1>
+  <p class="sub">Kota terbuka • Sudut pandang orang ketiga</p>
+  <button class="menuBtn" id="startBtn">MAIN</button>
+  <button class="menuBtn alt" id="settingsBtn">PENGATURAN</button>
+ </div>
+</div>
+
+<div id="settings" class="hidden">
+ <div class="settingsCard">
+  <h2>Pengaturan</h2>
+  <h3>Tampilan</h3>
+  <div class="settingRow"><span>Atur Resolusi</span><select id="resolution"><option value="low">Rendah</option><option value="medium" selected>Sedang</option><option value="high">Tinggi</option></select></div>
+  <div class="settingRow"><span>Tampilkan Indikator FPS</span><select id="fpsOption"><option value="yes">Ya</option><option value="no" selected>Tidak</option></select></div>
+  <div class="settingsActions"><button id="saveSettings">SIMPAN</button><button id="settingsBack">KEMBALI</button></div>
+ </div>
+</div>
+
+<div id="hud">
+ <div id="fps">FPS: --</div><div id="status">Gunakan analog untuk bergerak</div>
+ <button id="menuSmall">MENU</button>
+ <button id="interact">MASUK</button>
+ <div id="joystick"><div id="stickKnob"></div></div>
+ <button class="action" id="jump">LOMPAT</button>
+ <button class="action" id="punch">PUKUL</button>
+ <button class="action" id="crouch">JONGKOK</button>
+ <div id="toast"></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script>
+(() => {
+'use strict';
+const $=id=>document.getElementById(id);
+if(!window.THREE){$('status').textContent='Three.js gagal dimuat. Periksa koneksi internet.';return;}
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x9bb5c4);
+scene.fog=new THREE.Fog(0x9bb5c4,100,290);
+const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,700);
 const renderer=new THREE.WebGLRenderer({antialias:true});
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;root.appendChild(renderer.domElement);
-scene.add(new THREE.HemisphereLight(0xddeeff,0x65705a,2));
-const sun=new THREE.DirectionalLight(0xfff0d5,2.2);sun.position.set(-60,100,50);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
-const mat=(c,rough=.85)=>new THREE.MeshStandardMaterial({color:c,roughness:rough});
-const M={road:mat(0x34383c),side:mat(0xb9b8ad),grass:mat(0x657d59),white:mat(0xe9e4d5),glass: new THREE.MeshStandardMaterial({color:0x7bb4c9,roughness:.22,metalness:.25}),brick:mat(0xb8785c),blue:mat(0x526f8d),tan:mat(0xc8b28b),dark:mat(0x30343a),green:mat(0x55775b),red:mat(0xa84f4b),yellow:mat(0xd6b75d)};
-function box(parent,x,y,z,w,h,d,material){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
-function floor(parent,w,d,color=0x77766f){return box(parent,0,-.12,0,w,.2,d,mat(color))}
-const world=new THREE.Group();scene.add(world);
-floor(world,260,260,0x657d59);
-// city grid and sidewalks
-for(let i=-100;i<=100;i+=50){
- box(world,i,.015,0,12,.12,240,M.road);box(world,0,.02,i,240,.12,12,M.road);
- box(world,i+7,.04,0,2,.18,240,M.side);box(world,i-7,.04,0,2,.18,240,M.side);
- box(world,0,.04,i+7,240,.18,2,M.side);box(world,0,.04,i-7,240,.18,2,M.side);
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.25));
+renderer.setSize(innerWidth,innerHeight);
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+$('game').appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xe5f2ff,0x68705a,1.65));
+const sun=new THREE.DirectionalLight(0xffedcf,2.1);
+sun.position.set(-65,100,45);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
+const mat=(c,r=.85)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
+const M={
+ road:mat(0x34383d),side:mat(0xbcb9ae),grass:mat(0x637d5a),glass:mat(0x79b6ca,.24),
+ dark:mat(0x29313a),white:mat(0xe8e3d8),yellow:mat(0xe1c15d),window:mat(0x7298a8,.35)
+};
+const city=new THREE.Group();scene.add(city);
+function cube(parent,x,y,z,w,h,d,material){
+ const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);
+ o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o;
 }
-// road markings
-for(let a=-110;a<=110;a+=10){box(world,a,.09,0,3,.025,.18,M.yellow);box(world,0,.09,a,.18,.025,3,M.yellow)}
-// zebra crossings near intersections
-for(let x of [-50,0,50])for(let z of [-50,0,50])for(let n=-3;n<=3;n++){
- box(world,x+n*1.1,.13,z-8,.55,.03,3,mat(0xf4f1e8));box(world,x-8,.13,z+n*1.1,3,.03,.55,mat(0xf4f1e8));
+cube(city,0,-.25,0,270,.4,270,M.grass);
+for(let p=-100;p<=100;p+=50){
+ cube(city,p,.02,0,13,.12,260,M.road);cube(city,0,.02,p,260,.12,13,M.road);
+ cube(city,p+7.8,.05,0,2,.18,260,M.side);cube(city,p-7.8,.05,0,2,.18,260,M.side);
+ cube(city,0,.05,p+7.8,260,.18,2,M.side);cube(city,0,.05,p-7.8,260,.18,2,M.side);
+}
+for(let p=-120;p<=120;p+=10){
+ cube(city,p,.09,0,2.7,.025,.17,M.yellow);cube(city,0,.09,p,.17,.025,2.7,M.yellow);
+}
+for(const x of [-50,0,50])for(const z of [-50,0,50])for(let n=-3;n<=3;n++){
+ cube(city,x+n*1.05,.14,z-8,.52,.025,3, M.white);
+ cube(city,x-8,.14,z+n*1.05,3,.025,.52,M.white);
 }
 const buildings=[];
-function building(name,x,z,w,d,h,color,enterable=false,kind=''){
- const g=new THREE.Group();g.position.set(x,0,z);world.add(g);
- box(g,0,h/2,0,w,h,d,mat(color));box(g,0,h+.35,0,w+.5,.7,d+.5,M.dark);
- // repeated window bands
- for(let y=2.2;y<h-1;y+=3.2){
-  for(let xx=-w/2+1.5;xx<w/2-1;xx+=3.1){
-   box(g,xx,y,d/2+.025,1.5,1.5,.08,M.glass);box(g,xx,y,-d/2-.025,1.5,1.5,.08,M.glass);
+function makeBuilding(name,x,z,w,d,h,color,enter=false,kind=''){
+ const g=new THREE.Group();g.position.set(x,0,z);city.add(g);
+ cube(g,0,h/2,0,w,h,d,mat(color));
+ cube(g,0,h+.3,0,w+.5,.6,d+.5,M.dark);
+ for(let y=2.2;y<h-1;y+=3.1){
+  for(let xx=-w/2+1.4;xx<w/2-1;xx+=3){
+   cube(g,xx,y,d/2+.04,1.35,1.35,.08,M.glass);
+   cube(g,xx,y,-d/2-.04,1.35,1.35,.08,M.glass);
   }
  }
- box(g,0,1.3,d/2+.06,Math.min(5,w*.35),2.6,.16,M.dark);
- const sign=box(g,0,h*.72,d/2+.12,Math.min(w-1,11),1.1,.16,mat(0x263b50));
- buildings.push({name,x,z,w,d,h,enterable,kind,group:g});
+ cube(g,0,1.25,d/2+.08,Math.min(5,w*.34),2.5,.18,M.dark);
+ buildings.push({name,x,z,w,d,h,enter,kind,group:g});
  return g;
 }
-// six skyscrapers
-for(let i=0;i<6;i++)building('Gedung Pencakar Langit',-88+(i%3)*27,-85+Math.floor(i/3)*28,18,18,42+(i%3)*13,[0x788b9b,0x8d9297,0x6e8490][i%3],false);
-// decorative blocks
-building('Gedung Perkantoran',80,-85,24,18,24,0x9b9a91);
-building('Mansion',82,-48,22,18,8,0xc7b18d);building('Suburban House',84,-17,17,15,6,0xd4c8ad);building('Townhouse',84,15,13,15,12,0x9c7770);
-building('Pabrik Industri',-85,78,34,24,13,0x777b78);
+for(let i=0;i<6;i++)makeBuilding('Gedung Pencakar Langit',-90+(i%3)*28,-88+Math.floor(i/3)*30,19,19,43+(i%3)*12,[0x788b9b,0x89969b,0x687f8b][i%3]);
+makeBuilding('Gedung Perkantoran',82,-87,24,18,25,0x9b9a91);
+makeBuilding('Mansion',83,-53,22,18,8,0xc7b18d);
+makeBuilding('Suburban House',84,-20,17,15,6,0xd4c8ad);
+makeBuilding('Townhouse',84,13,14,15,12,0x9c7770);
+makeBuilding('Pabrik Industri',-86,80,34,24,13,0x777b78);
 const enterDefs=[
  ['Kantor Polisi',-25,-25,22,18,10,0x8799a7,'police'],
  ['Rumah Sakit',25,-25,24,20,12,0xe4e1d8,'hospital'],
@@ -115,94 +138,195 @@ const enterDefs=[
  ['Toko Senjata',-75,25,19,16,8,0x777d88,'shop'],
  ['Showroom Mobil',75,48,25,22,10,0x9ab5c3,'showroom']
 ];
-for(const a of enterDefs)building(...a.slice(0,6),a[6],true,a[7]);
-// simple houses on outskirts
-for(let i=0;i<12;i++){const x=-105+(i%4)*18,z=88+Math.floor(i/4)*17;building('Rumah Dekoratif',x,z,11,10,5,[0xb88c75,0xc7bda5,0x8c9c9b][i%3]);}
+for(const a of enterDefs)makeBuilding(a[0],a[1],a[2],a[3],a[4],a[5],a[6],true,a[7]);
+for(let i=0;i<12;i++){
+ const x=-108+(i%4)*18,z=88+Math.floor(i/4)*17;
+ makeBuilding('Rumah Dekoratif',x,z,11,10,5,[0xb88c75,0xc7bda5,0x8c9c9b][i%3]);
+}
 
-// humanoid procedural model: stylized 3D body made of articulated primitive parts
-function humanoid(shirt=0x405a78,pants=0x30343a,skin=0xc99170){
- const g=new THREE.Group();const torso=box(g,0,1.45,0,.62,.82,.34,mat(shirt));
- const head=new THREE.Mesh(new THREE.SphereGeometry(.23,16,12),mat(skin));head.position.y=2.08;head.castShadow=true;g.add(head);
- const hair=new THREE.Mesh(new THREE.SphereGeometry(.235,16,10,0,Math.PI*2,0,Math.PI*.52),mat(0x30251f));hair.position.y=2.16;g.add(hair);
- const armL=new THREE.Group(),armR=new THREE.Group();armL.position.set(-.39,1.72,0);armR.position.set(.39,1.72,0);g.add(armL,armR);
- box(armL,0,-.32,0,.19,.68,.2,mat(shirt));box(armR,0,-.32,0,.19,.68,.2,mat(shirt));
- const legL=new THREE.Group(),legR=new THREE.Group();legL.position.set(-.17,1.02,0);legR.position.set(.17,1.02,0);g.add(legL,legR);
- box(legL,0,-.43,0,.24,.86,.27,mat(pants));box(legR,0,-.43,0,.24,.86,.27,mat(pants));
- box(legL,0,-.88,.08,.26,.16,.42,M.dark);box(legR,0,-.88,.08,.26,.16,.42,M.dark);
- g.userData={armL,armR,legL,legR,torso,head};return g;
+// Humanoid character assembled from 3D body parts. Replaceable by rigged GLB models later.
+function makeHuman(shirt=0x435d79,pants=0x30343a,skin=0xc58e70){
+ const g=new THREE.Group();
+ const skinMat=mat(skin),shirtMat=mat(shirt),pantsMat=mat(pants);
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.23,16,12),skinMat);head.position.y=2.08;head.castShadow=true;g.add(head);
+ const hair=new THREE.Mesh(new THREE.SphereGeometry(.237,16,10,0,Math.PI*2,0,Math.PI*.58),mat(0x30241e));hair.position.y=2.16;g.add(hair);
+ cube(g,0,1.48,0,.62,.82,.34,shirtMat);
+ cube(g,0,1.03,.19,.48,.12,.16,mat(0x9b805d));
+ const armL=new THREE.Group(),armR=new THREE.Group();armL.position.set(-.39,1.78,0);armR.position.set(.39,1.78,0);g.add(armL,armR);
+ cube(armL,0,-.32,0,.19,.66,.2,shirtMat);cube(armR,0,-.32,0,.19,.66,.2,shirtMat);
+ const legL=new THREE.Group(),legR=new THREE.Group();legL.position.set(-.17,1.04,0);legR.position.set(.17,1.04,0);g.add(legL,legR);
+ cube(legL,0,-.43,0,.24,.86,.27,pantsMat);cube(legR,0,-.43,0,.24,.86,.27,pantsMat);
+ cube(legL,0,-.88,.08,.27,.16,.42,M.dark);cube(legR,0,-.88,.08,.27,.16,.42,M.dark);
+ g.userData={armL,armR,legL,legR};return g;
 }
-const player=humanoid(0x3d5874,0x292d34,0xc89170);scene.add(player);player.position.set(0,0,0);
-let crouched=false,inside=null,velocityY=0,onGround=true,punchUntil=0;
-const keys={};addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key.toLowerCase()==='e')enterNearest();if(e.key===' '){e.preventDefault();jumpAction()}});
-addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
-function jumpAction(){if(!onGround)return;if(crouched){crouched=false;player.scale.y=1;return}velocityY=7;onGround=false}
-function punch(){punchUntil=performance.now()+380;player.userData.armR.rotation.x=-1.5}
+const player=makeHuman(0x3d5874,0x292d34,0xc89170);scene.add(player);
+player.position.set(0,0,0);
 const npcs=[];
-function addNPC(type,x,z){
- const palette={Pedestrian:[0x6d8494,0x343b42],Polisi:[0x243e68,0x202a3b],'Petugas Keamanan':[0x303b49,0x252b30],Kasir:[0x6e9a78,0x33383b],Dokter:[0xe8e8e0,0x65727e],Sales:[0x242b35,0x34343b],'NPC Pembeli':[0x9b765f,0x41464b]};
- const p=palette[type]||palette.Pedestrian;const m=humanoid(p[0],p[1]);m.position.set(x,0,z);scene.add(m);
- npcs.push({mesh:m,type,origin:new THREE.Vector3(x,0,z),phase:Math.random()*6.28,speed:.5+Math.random()*.45});
+const roleStyle={
+ 'Pedestrian':[0x75899a,0x343b42],'Polisi':[0x243e68,0x202a3b],
+ 'Petugas Keamanan':[0x303b49,0x252b30],'Kasir':[0x6e9a78,0x33383b],
+ 'Dokter':[0xe8e8e0,0x65727e],'Sales':[0x242b35,0x34343b],
+ 'NPC Pembeli':[0x9b765f,0x41464b]
+};
+function addNPC(type,x,z,buildingRef=null){
+ const style=roleStyle[type]||roleStyle.Pedestrian;
+ const mesh=makeHuman(style[0],style[1]);mesh.position.set(x,0,z);scene.add(mesh);
+ npcs.push({type,mesh,home:new THREE.Vector3(x,0,z),phase:Math.random()*6.28,speed:.45+Math.random()*.5,buildingRef});
 }
-for(let i=0;i<22;i++)addNPC('Pedestrian',-45+Math.random()*90,-45+Math.random()*90);
-for(const [name,x,z,w,d,h,c,k] of enterDefs){
- const types={police:['Polisi','Petugas Keamanan'],hospital:['Dokter','Petugas Keamanan'],bank:['Petugas Keamanan'],market:['Kasir','NPC Pembeli'],shop:['Kasir','Petugas Keamanan'],showroom:['Sales','Petugas Keamanan']}[k];
- for(let j=0;j<types.length;j++)addNPC(types[j],x+(j?3:-3),z+3);
+for(let i=0;i<26;i++)addNPC('Pedestrian',-48+Math.random()*96,-48+Math.random()*96);
+for(const a of enterDefs){
+ const roles={police:['Polisi'],hospital:['Dokter','Petugas Keamanan'],bank:['Petugas Keamanan'],market:['Kasir','NPC Pembeli'],shop:['Kasir','Petugas Keamanan'],showroom:['Sales','Petugas Keamanan']}[a[7]];
+ roles.forEach((r,j)=>addNPC(r,a[1]+(j?3:-3),a[2]+3));
 }
-// interior staging room; each building gets its own room and role-labelled furniture
+
+// Interior scenes: rooms and labelled areas are arranged visibly inside each enterable building.
 const interior=new THREE.Group();scene.add(interior);interior.visible=false;
-function makeInterior(def){
- interior.clear();floor(interior,34,28,0xb7b2a8);box(interior,0,5,-14,34,10,.5,mat(0xe1ded6));box(interior,-17,5,0,.5,10,28,mat(0xe1ded6));box(interior,17,5,0,.5,10,28,mat(0xe1ded6));
- const wall=mat(0xd7d3c9);box(interior,0,5,14,34,10,.5,wall);
- const addLabel=(txt,x,z)=>{const c=document.createElement('canvas');c.width=512;c.height=128;const ctx=c.getContext('2d');ctx.fillStyle='#24364a';ctx.font='bold 42px Arial';ctx.textAlign='center';ctx.fillText(txt,256,78);const t=new THREE.CanvasTexture(c);const m=new THREE.Mesh(new THREE.PlaneGeometry(8,2),new THREE.MeshBasicMaterial({map:t,transparent:true}));m.position.set(x,3,z);interior.add(m)};
- const sets={
- police:['RECEPTION','KANTOR PETUGAS','AREA TAHANAN'],
- hospital:['RECEPTION','RUANG TUNGGU','RUANG DOKTER','RAWAT INAP 1','RAWAT INAP 2','RAWAT INAP 3','RAWAT INAP 4'],
- bank:['LOBBY','TELLER','CUSTOMER SERVICE','ATM','RUANG PENYIMPANAN'],
- market:['KASIR','RAK MAKANAN','RAK MINUMAN'],
- shop:['KASIR','RAK PRODUK'],
- showroom:['MAIN DISPLAY AREA','RECEPTION DESK','VEHICLE DELIVERY AREA']
- }[def.kind]||['AREA UTAMA'];
- const colors=[0xb6c7d0,0xc9b79c,0x9eb2a1,0xd0c6b8];
- sets.forEach((s,i)=>{const x=-11+(i%3)*11,z=-7+Math.floor(i/3)*11;box(interior,x,.8,z,7,1.6,5,colors[i%4]===undefined?wall:mat(colors[i%4]));addLabel(s,x,z-2.8)});
- // entrance marker
- box(interior,0,.05,12,4,.1,1,mat(0x638d74));
+const labelMatCache={};
+function label(text,x,z){
+ const c=document.createElement('canvas');c.width=512;c.height=128;
+ const ctx=c.getContext('2d');ctx.fillStyle='#23364a';ctx.fillRect(0,0,512,128);
+ ctx.fillStyle='#fff';ctx.font='bold 38px Arial';ctx.textAlign='center';ctx.fillText(text,256,80);
+ const tex=new THREE.CanvasTexture(c);
+ const mesh=new THREE.Mesh(new THREE.PlaneGeometry(7,1.75),new THREE.MeshBasicMaterial({map:tex}));
+ mesh.position.set(x,2.7,z);interior.add(mesh);
 }
-let nearest=null;
-function enterNearest(){if(inside){inside=null;interior.visible=false;world.visible=true;player.position.set(nearest.x,0,nearest.z+nearest.d/2+4);player.visible=true;return}
- if(nearest&&nearest.enterable&&player.position.distanceTo(new THREE.Vector3(nearest.x,0,nearest.z+nearest.d/2+5))<12){inside=nearest;makeInterior(nearest);world.visible=false;interior.visible=true;player.position.set(0,0,9);player.visible=true;}}
-function findNearest(){nearest=null;let best=1e9;for(const b of buildings){if(!b.enterable)continue;const d=player.position.distanceTo(new THREE.Vector3(b.x,0,b.z+b.d/2+5));if(d<best){best=d;nearest=b}}const btn=document.getElementById('interact');btn.style.display=!inside&&best<13?'block':'none';btn.textContent='MASUK '+(nearest?.name||'');}
-document.getElementById('interact').onclick=enterNearest;
-document.getElementById('back').onclick=()=>{inside=null;interior.visible=false;world.visible=true;document.getElementById('hud').style.display='none';document.getElementById('mainMenu').style.display='flex';};
-let joy={x:0,y:0};const base=document.getElementById('stickBase'),stick=document.getElementById('stick');
-function setJoy(e){const r=base.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let dx=e.clientX-cx,dy=e.clientY-cy;const len=Math.hypot(dx,dy),max=40;if(len>max){dx=dx/len*max;dy=dy/len*max}joy.x=dx/max;joy.y=dy/max;stick.style.transform=`translate(${dx}px,${dy}px)`}
-base.addEventListener('pointerdown',e=>{base.setPointerCapture(e.pointerId);setJoy(e)});base.addEventListener('pointermove',e=>{if(e.buttons)setJoy(e)});base.addEventListener('pointerup',()=>{joy={x:0,y:0};stick.style.transform='translate(0,0)'});
-document.getElementById('jump').onclick=jumpAction;document.getElementById('punch').onclick=punch;
-document.getElementById('crouch').onclick=()=>{crouched=!crouched;player.scale.y=crouched?.65:1};
-document.getElementById('openSettings').onclick=()=>document.getElementById('settings').style.display='block';
-document.getElementById('closeSettings').onclick=()=>document.getElementById('settings').style.display='none';
-document.getElementById('saveSettings').onclick=()=>{applyQuality();document.getElementById('settings').style.display='none'};
-function applyQuality(){const q=document.getElementById('quality').value;renderer.setPixelRatio(Math.min(devicePixelRatio,q==='low'?.65:q==='medium'?1:1.5));renderer.setSize(innerWidth,innerHeight);document.getElementById('fps').style.display=document.getElementById('showFps').value==='yes'?'block':'none'}
-document.getElementById('play').onclick=()=>{document.getElementById('mainMenu').style.display='none';document.getElementById('hud').style.display='block';applyQuality()};
-let last=performance.now(),frames=0,fpsTime=last;
+function buildInterior(b){
+ while(interior.children.length)interior.remove(interior.children[0]);
+ cube(interior,0,-.15,0,36,.3,30,mat(0xb9b5ab));
+ const wall=mat(0xe1ded6);cube(interior,0,5,-15,36,10,.5,wall);cube(interior,0,5,15,36,10,.5,wall);
+ cube(interior,-18,5,0,.5,10,30,wall);cube(interior,18,5,0,.5,10,30,wall);
+ const layouts={
+ police:[['RECEPTION',-11,-8],['KANTOR PETUGAS',0,-8],['AREA TAHANAN',11,-8]],
+ hospital:[['RECEPTION',-12,-9],['RUANG TUNGGU',0,-9],['RUANG DOKTER',12,-9],['RAWAT INAP 1',-12,5],['RAWAT INAP 2',-4,5],['RAWAT INAP 3',4,5],['RAWAT INAP 4',12,5]],
+ bank:[['LOBBY',-12,-8],['TELLER',-4,-8],['CUSTOMER SERVICE',4,-8],['ATM',12,-8],['RUANG PENYIMPANAN',0,6]],
+ market:[['KASIR',-11,-8],['RAK MAKANAN',0,-8],['RAK MINUMAN',11,-8]],
+ shop:[['KASIR',-8,-8],['RAK PRODUK',7,-8]],
+ showroom:[['MAIN DISPLAY AREA',-10,-7],['RECEPTION DESK',0,-7],['VEHICLE DELIVERY AREA',10,-7]]
+ };
+ const rooms=layouts[b.kind]||[];
+ rooms.forEach((r,i)=>{
+  const [txt,x,z]=r;
+  const furniture=mat([0xb9c7c9,0xc9b99e,0x9eaf9f,0xc4c0b6][i%4]);
+  cube(interior,x,.65,z,6.5,1.3,4.2,furniture);
+  cube(interior,x,1.35,z,6.7,.12,4.4,M.dark);
+  label(txt,x,z-2.25);
+ });
+ cube(interior,0,.05,12,4,.12,1,mat(0x688e75));
+}
+let activeBuilding=null,nearBuilding=null;
+function showToast(text){
+ const t=$('toast');t.textContent=text;t.style.display='block';
+ clearTimeout(showToast.timer);showToast.timer=setTimeout(()=>t.style.display='none',1700);
+}
+function enterOrExit(){
+ if(activeBuilding){
+  activeBuilding=null;interior.visible=false;city.visible=true;player.visible=true;
+  player.position.set(nearBuilding.x,0,nearBuilding.z+nearBuilding.d/2+5);
+  $('status').textContent='Kembali ke jalan kota';showToast('Keluar dari bangunan');return;
+ }
+ if(nearBuilding){
+  activeBuilding=nearBuilding;buildInterior(activeBuilding);
+  city.visible=false;interior.visible=true;
+  player.position.set(0,0,10);player.rotation.y=0;
+  $('status').textContent=activeBuilding.name+' • Jelajahi interior';
+  showToast('Masuk: '+activeBuilding.name);
+ }
+}
+$('interact').addEventListener('click',enterOrExit);
+function updateNearest(){
+ nearBuilding=null;let best=1e9;
+ if(!activeBuilding){
+  for(const b of buildings){if(!b.enter)continue;
+   const d=Math.hypot(player.position.x-b.x,player.position.z-(b.z+b.d/2+5));
+   if(d<best){best=d;nearBuilding=b;}
+  }
+ }
+ $('interact').style.display=(!activeBuilding&&best<15)?'block':'none';
+ if(nearBuilding&&best<15)$('interact').textContent='MASUK: '+nearBuilding.name;
+}
+
+// Keyboard and mobile joystick controls.
+const keys={};addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key===' '){e.preventDefault();jump()}if(e.key.toLowerCase()==='e')enterOrExit();});
+addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+let joyX=0,joyY=0,joyPointer=null;
+const joy=$('joystick'),knob=$('stickKnob');
+function moveStick(e){
+ const r=joy.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
+ let dx=e.clientX-cx,dy=e.clientY-cy,dist=Math.hypot(dx,dy),max=43;
+ if(dist>max){dx=dx/dist*max;dy=dy/dist*max;}
+ joyX=dx/max;joyY=dy/max;knob.style.transform=`translate(${dx}px,${dy}px)`;
+}
+joy.addEventListener('pointerdown',e=>{joyPointer=e.pointerId;joy.setPointerCapture(joyPointer);moveStick(e);});
+joy.addEventListener('pointermove',e=>{if(e.pointerId===joyPointer)moveStick(e);});
+function resetStick(){joyPointer=null;joyX=joyY=0;knob.style.transform='translate(0,0)';}
+joy.addEventListener('pointerup',resetStick);joy.addEventListener('pointercancel',resetStick);
+let verticalVelocity=0,onGround=true,crouched=false,punchEnd=0;
+function jump(){
+ if(crouched){crouched=false;player.scale.y=1;$('crouch').textContent='JONGKOK';return;}
+ if(onGround){verticalVelocity=7;onGround=false;}
+}
+function toggleCrouch(){crouched=!crouched;player.scale.y=crouched?.68:1;$('crouch').textContent=crouched?'BERDIRI':'JONGKOK';}
+function punch(){punchEnd=performance.now()+400;player.userData.armR.rotation.x=-1.35;showToast('Animasi pukulan');}
+$('jump').onclick=jump;$('crouch').onclick=toggleCrouch;$('punch').onclick=punch;
+
+// Settings panel is available both before and during gameplay.
+function applySettings(){
+ const q=$('resolution').value;
+ renderer.setPixelRatio(Math.min(devicePixelRatio,q==='low'?.65:q==='medium'?1:1.5));
+ renderer.setSize(innerWidth,innerHeight);
+ $('fps').style.display=$('fpsOption').value==='yes'?'block':'none';
+}
+$('settingsBtn').onclick=()=>$('settings').classList.remove('hidden');
+$('settingsBack').onclick=()=>$('settings').classList.add('hidden');
+$('saveSettings').onclick=()=>{applySettings();$('settings').classList.add('hidden');showToast('Pengaturan disimpan');};
+$('startBtn').onclick=()=>{$('mainMenu').classList.add('hidden');$('hud').style.display='block';applySettings();};
+$('menuSmall').onclick=()=>{
+ $('hud').style.display='none';$('mainMenu').classList.remove('hidden');
+ if(activeBuilding){activeBuilding=null;interior.visible=false;city.visible=true;}
+};
+let last=performance.now(),frameCount=0,fpsClock=last;
 function animate(now){
- requestAnimationFrame(animate);const dt=Math.min((now-last)/1000,.04);last=now;frames++;
- if(now-fpsTime>500){document.getElementById('fps').textContent='FPS: '+Math.round(frames*1000/(now-fpsTime));frames=0;fpsTime=now}
- const forward=(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0)-joy.y;
- const side=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+joy.x;
- const dir=new THREE.Vector3(side,0,forward);if(dir.length()>1)dir.normalize();
- if(!inside){player.position.x+=dir.x*7*dt;player.position.z-=dir.z*7*dt;}else{player.position.x+=dir.x*5*dt;player.position.z-=dir.z*5*dt;player.position.x=THREE.MathUtils.clamp(player.position.x,-15,15);player.position.z=THREE.MathUtils.clamp(player.position.z,-11,11)}
- if(dir.length()>.05){player.rotation.y=Math.atan2(dir.x,dir.z);player.userData.legL.rotation.x=Math.sin(now*.012)*.55;player.userData.legR.rotation.x=-Math.sin(now*.012)*.55;player.userData.armL.rotation.x=-Math.sin(now*.012)*.35;player.userData.armR.rotation.x=Math.sin(now*.012)*.35}
- if(now>punchUntil)player.userData.armR.rotation.x=0;
- if(!inside){velocityY-=18*dt;player.position.y+=velocityY*dt;if(player.position.y<=0){player.position.y=0;velocityY=0;onGround=true}}
- // simple roaming NPCs, remaining in their neighbourhood
- if(!inside)for(const n of npcs){n.phase+=dt*n.speed*.35;n.mesh.position.x=n.origin.x+Math.sin(n.phase)*3;n.mesh.position.z=n.origin.z+Math.cos(n.phase*.7)*3;n.mesh.rotation.y=Math.atan2(Math.cos(n.phase)*3,-Math.sin(n.phase*.7)*2.1)}
- findNearest();
- const target=new THREE.Vector3(player.position.x,player.position.y+1.25,player.position.z);
- const camOffset=new THREE.Vector3(0,5,9);camOffset.applyAxisAngle(new THREE.Vector3(0,1,0),player.rotation.y);camera.position.lerp(target.clone().add(camOffset),.12);camera.lookAt(target);
+ requestAnimationFrame(animate);
+ const dt=Math.min((now-last)/1000,.04);last=now;frameCount++;
+ if(now-fpsClock>600){$('fps').textContent='FPS: '+Math.round(frameCount*1000/(now-fpsClock));frameCount=0;fpsClock=now;}
+ const forward=(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0)-joyY;
+ const sideways=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+joyX;
+ const move=new THREE.Vector3(sideways,0,forward);
+ if(move.length()>1)move.normalize();
+ const speed=crouched?2.4:6.2;
+ player.position.x+=move.x*speed*dt;
+ player.position.z-=move.z*speed*dt;
+ if(activeBuilding){player.position.x=THREE.MathUtils.clamp(player.position.x,-15.5,15.5);player.position.z=THREE.MathUtils.clamp(player.position.z,-12,12);}
+ else{player.position.x=THREE.MathUtils.clamp(player.position.x,-125,125);player.position.z=THREE.MathUtils.clamp(player.position.z,-125,125);}
+ if(move.length()>.08){
+  player.rotation.y=Math.atan2(move.x,move.z);
+  const swing=Math.sin(now*.012)*.55;
+  player.userData.legL.rotation.x=swing;player.userData.legR.rotation.x=-swing;
+  player.userData.armL.rotation.x=-swing*.6;player.userData.armR.rotation.x=swing*.6;
+ }else{
+  player.userData.legL.rotation.x*=.8;player.userData.legR.rotation.x*=.8;
+ }
+ if(now>punchEnd&&move.length()===0)player.userData.armR.rotation.x*=.75;
+ if(!onGround){verticalVelocity-=18*dt;player.position.y+=verticalVelocity*dt;if(player.position.y<=0){player.position.y=0;verticalVelocity=0;onGround=true;}}
+ if(!activeBuilding){
+  for(const n of npcs){
+   n.phase+=dt*n.speed*.55;
+   n.mesh.position.x=n.home.x+Math.sin(n.phase)*3;
+   n.mesh.position.z=n.home.z+Math.cos(n.phase*.75)*3;
+   n.mesh.rotation.y=Math.atan2(Math.cos(n.phase),-Math.sin(n.phase*.75));
+   const moving=Math.sin(n.phase*1.7)*.35;
+   n.mesh.userData.legL.rotation.x=moving;n.mesh.userData.legR.rotation.x=-moving;
+  }
+ }
+ updateNearest();
+ const lookAt=new THREE.Vector3(player.position.x,player.position.y+1.35,player.position.z);
+ const offset=new THREE.Vector3(0,5.1,8.8).applyAxisAngle(new THREE.Vector3(0,1,0),player.rotation.y);
+ camera.position.lerp(lookAt.clone().add(offset),.13);camera.lookAt(lookAt);
  renderer.render(scene,camera);
 }
 requestAnimationFrame(animate);
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
+})();
 </script>
 </body>
 </html>
