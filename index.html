@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-    <title>Crime World Series (CWS) v0.5</title>
+    <title>Crime World Series (CWS) v0.6</title>
     <style>
         body {
             margin: 0;
@@ -118,6 +118,17 @@
             background: rgba(200, 120, 0, 0.7);
             border-color: #fc8;
         }
+        .light-btn {
+            background: rgba(180, 160, 0, 0.7);
+            border-color: #ff8;
+            font-size: 14px;
+        }
+        .light-btn.on {
+            background: rgba(255, 220, 0, 0.85);
+            border-color: #ffff88;
+            color: #333;
+            box-shadow: 0 0 20px rgba(255, 220, 0, 0.7);
+        }
         #joystick-area {
             position: absolute;
             bottom: 30px;
@@ -193,6 +204,12 @@
             right: 30px;
             pointer-events: auto;
         }
+        #light-btn {
+            position: absolute;
+            bottom: 120px;
+            left: 30px;
+            pointer-events: auto;
+        }
 
         .hidden {
             display: none !important;
@@ -201,7 +218,7 @@
 </head>
 <body>
     <div id="camera-btn" title="Ubah Kamera">📷</div>
-    <div id="info">CWS v0.5 - 🚶 Jalan</div>
+    <div id="info">CWS v0.6 - 🚶 Jalan</div>
     <div id="time-info">
         <div class="clock" id="clock-display">06:00</div>
         <div class="phase" id="phase-display">🌅 Pagi</div>
@@ -229,6 +246,7 @@
             <div class="btn gas-btn" id="btn-gas">GAS</div>
         </div>
         <div class="btn exit-btn" id="exit-btn">KELUAR</div>
+        <div class="btn light-btn" id="light-btn">💡 OFF</div>
     </div>
 
     <script type="importmap">
@@ -533,16 +551,37 @@
             carGroup.add(wheel);
         });
 
-        const lightMat = new THREE.MeshStandardMaterial({
-            color: 0xffffaa, emissive: 0x442200
+        // Lampu depan mobil (bisa dinyalakan/dimatikan)
+        const headlightMat = new THREE.MeshStandardMaterial({
+            color: 0xffffee,
+            emissive: 0x000000,
+            emissiveIntensity: 0
         });
-        const leftLight = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.2, 0.1), lightMat);
+        const leftLight = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.25, 0.1), headlightMat);
         leftLight.position.set(-0.6, 0.7, 2.1);
         carGroup.add(leftLight);
 
-        const rightLight = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.2, 0.1), lightMat);
+        const rightLight = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.25, 0.1), headlightMat);
         rightLight.position.set(0.6, 0.7, 2.1);
         carGroup.add(rightLight);
+
+        // Senter mobil (SpotLight) untuk efek lampu menyala
+        const leftHeadlight = new THREE.SpotLight(0xffffcc, 0, 40, Math.PI / 6, 0.5, 1);
+        leftHeadlight.position.set(-0.6, 0.7, 2.1);
+        leftHeadlight.target.position.set(-0.6, 0.5, 10);
+        carGroup.add(leftHeadlight);
+        carGroup.add(leftHeadlight.target);
+
+        const rightHeadlight = new THREE.SpotLight(0xffffcc, 0, 40, Math.PI / 6, 0.5, 1);
+        rightHeadlight.position.set(0.6, 0.7, 2.1);
+        rightHeadlight.target.position.set(0.6, 0.5, 10);
+        carGroup.add(rightHeadlight);
+        carGroup.add(rightHeadlight.target);
+
+        // Point light kecil di depan mobil untuk efek glow
+        const frontGlow = new THREE.PointLight(0xffffcc, 0, 8);
+        frontGlow.position.set(0, 0.7, 2.5);
+        carGroup.add(frontGlow);
 
         carGroup.position.set(6, 0, 24);
         scene.add(carGroup);
@@ -574,8 +613,8 @@
             brakePressed: false,
             timeOfDay: 6 * 60,
             daySpeed: 10,
-            // v0.5: mode kamera
-            cameraMode: 'third', // 'third' atau 'first'
+            cameraMode: 'third',
+            headlightsOn: false, // v0.6: lampu mobil
         };
 
         // ============================================================
@@ -681,7 +720,33 @@
         });
 
         // ============================================================
-        // v0.5: TOMBOL UBAH KAMERA
+        // v0.6: TOMBOL LAMPU MOBIL
+        // ============================================================
+        const lightBtn = document.getElementById('light-btn');
+        lightBtn.addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            state.headlightsOn = !state.headlightsOn;
+            lightBtn.textContent = state.headlightsOn ? '💡 ON' : '💡 OFF';
+            lightBtn.classList.toggle('on', state.headlightsOn);
+
+            // Atur material lampu
+            if (state.headlightsOn) {
+                headlightMat.emissive.setHex(0xffffaa);
+                headlightMat.emissiveIntensity = 1.5;
+            } else {
+                headlightMat.emissive.setHex(0x000000);
+                headlightMat.emissiveIntensity = 0;
+            }
+
+            // Atur SpotLight & PointLight
+            const intensity = state.headlightsOn ? 3.5 : 0;
+            leftHeadlight.intensity = intensity;
+            rightHeadlight.intensity = intensity;
+            frontGlow.intensity = state.headlightsOn ? 1.5 : 0;
+        });
+
+        // ============================================================
+        // TOMBOL UBAH KAMERA
         // ============================================================
         document.getElementById('camera-btn').addEventListener('pointerdown', (e) => {
             e.preventDefault();
@@ -831,17 +896,17 @@
                 vehicleUI.classList.remove('hidden');
                 playerUI.classList.add('hidden');
                 joystickAreaEl.classList.add('hidden');
-                infoDiv.textContent = 'CWS v0.5 - 🚗 Menyetir | Tekan KELUAR untuk keluar';
+                infoDiv.textContent = 'CWS v0.6 - 🚗 Menyetir';
             } else {
                 vehicleUI.classList.add('hidden');
                 playerUI.classList.remove('hidden');
                 joystickAreaEl.classList.remove('hidden');
                 if (isNearCar()) {
                     enterBtn.classList.remove('hidden');
-                    infoDiv.textContent = 'CWS v0.5 - 🚗 Dekati mobil, tekan MASUK';
+                    infoDiv.textContent = 'CWS v0.6 - 🚗 Dekati mobil, tekan MASUK';
                 } else {
                     enterBtn.classList.add('hidden');
-                    infoDiv.textContent = 'CWS v0.5 - 🚶 Jalan';
+                    infoDiv.textContent = 'CWS v0.6 - 🚶 Jalan';
                 }
             }
         }
@@ -970,13 +1035,16 @@
             }
 
             // ========================================================
-            // KAMERA (v0.5: mendukung First Person & Third Person Back)
+            // KAMERA (v0.6: First Person diperbaiki)
             // ========================================================
             if (!state.isDriving) {
                 // ===== PEMAIN =====
                 if (state.cameraMode === 'first') {
-                    // FIRST PERSON: kamera di kepala pemain, melihat ke depan
-                    const headPos = new THREE.Vector3(0, 1.7, 0.2);
+                    // FIRST PERSON: kamera di posisi kepala, melihat ke depan.
+                    // Badan pemain disembunyikan agar tidak terlihat di bawah layar.
+                    playerGroup.visible = false;
+
+                    const headPos = new THREE.Vector3(0, 1.7, 0.15);
                     headPos.applyQuaternion(playerGroup.quaternion);
                     _targetPos.copy(playerGroup.position).add(headPos);
 
@@ -994,6 +1062,8 @@
                     }
                 } else {
                     // THIRD PERSON BACK
+                    playerGroup.visible = true;
+
                     _offset.set(0, 3.5, -6);
                     _offset.applyQuaternion(playerGroup.quaternion);
                     _targetPos.copy(playerGroup.position).add(_offset);
@@ -1011,8 +1081,9 @@
             } else {
                 // ===== KENDARAAN =====
                 if (state.cameraMode === 'first') {
-                    // FIRST PERSON: kamera di dalam mobil, melihat ke depan
-                    const seatPos = new THREE.Vector3(0, 1.2, 0.3);
+                    // FIRST PERSON: POV dari kaca mengemudi.
+                    // Kamera di dalam kabin, sedikit di atas dashboard, melihat ke depan.
+                    const seatPos = new THREE.Vector3(0, 1.2, 0.6);
                     seatPos.applyQuaternion(carGroup.quaternion);
                     _targetPos.copy(carGroup.position).add(seatPos);
 
@@ -1024,10 +1095,14 @@
                     cameraLookAt.lerp(_lookTarget, 0.3);
                     camera.lookAt(cameraLookAt);
 
-                    if (Math.abs(camera.fov - 75) > 0.5) {
-                        camera.fov += (75 - camera.fov) * 0.1;
+                    // FOV lebih lebar agar pandangan ke depan maksimal
+                    if (Math.abs(camera.fov - 80) > 0.5) {
+                        camera.fov += (80 - camera.fov) * 0.1;
                         camera.updateProjectionMatrix();
                     }
+
+                    // Sembunyikan kaca depan agar tidak menutupi pandangan
+                    windshield.visible = false;
                 } else {
                     // THIRD PERSON BACK
                     _offset.set(0, 2.8, -5);
@@ -1043,6 +1118,9 @@
                         camera.fov += (55 - camera.fov) * 0.1;
                         camera.updateProjectionMatrix();
                     }
+
+                    // Tampilkan kaca depan kembali
+                    windshield.visible = true;
                 }
             }
 
