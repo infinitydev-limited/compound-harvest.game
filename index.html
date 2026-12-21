@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-    <title>Crime World Series (CWS) v0.3</title>
+    <title>Crime World Series (CWS) v0.5</title>
     <style>
         body {
             margin: 0;
@@ -15,7 +15,7 @@
         #info {
             position: absolute;
             top: 10px;
-            left: 10px;
+            left: 70px;
             color: white;
             background: rgba(0,0,0,0.6);
             padding: 6px 12px;
@@ -46,6 +46,32 @@
         #time-info .phase {
             font-size: 12px;
             opacity: 0.9;
+        }
+        #camera-btn {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background: rgba(30, 30, 30, 0.8);
+            border: 2px solid rgba(255, 255, 255, 0.6);
+            color: white;
+            font-size: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            backdrop-filter: blur(4px);
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+            z-index: 30;
+            touch-action: none;
+            user-select: none;
+            transition: transform 0.05s, background 0.2s;
+        }
+        #camera-btn:active {
+            transform: scale(0.92);
+            background: rgba(80, 80, 80, 0.9);
         }
         .btn {
             width: 70px;
@@ -174,7 +200,8 @@
     </style>
 </head>
 <body>
-    <div id="info">CWS v0.3 - 🚶 Jalan</div>
+    <div id="camera-btn" title="Ubah Kamera">📷</div>
+    <div id="info">CWS v0.5 - 🚶 Jalan</div>
     <div id="time-info">
         <div class="clock" id="clock-display">06:00</div>
         <div class="phase" id="phase-display">🌅 Pagi</div>
@@ -547,6 +574,8 @@
             brakePressed: false,
             timeOfDay: 6 * 60,
             daySpeed: 10,
+            // v0.5: mode kamera
+            cameraMode: 'third', // 'third' atau 'first'
         };
 
         // ============================================================
@@ -649,6 +678,14 @@
         document.getElementById('exit-btn').addEventListener('pointerdown', (e) => {
             e.preventDefault();
             state.exitPressed = true;
+        });
+
+        // ============================================================
+        // v0.5: TOMBOL UBAH KAMERA
+        // ============================================================
+        document.getElementById('camera-btn').addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            state.cameraMode = state.cameraMode === 'third' ? 'first' : 'third';
         });
 
         // ============================================================
@@ -766,14 +803,12 @@
             dirLight.intensity = iSun;
             ambientLight.intensity = iAmb;
 
-            // Posisi matahari untuk arah cahaya
             const hour = time / 60;
             const sunAngle = ((hour - 6) / 12) * Math.PI;
             const sunX = Math.cos(sunAngle) * 150;
             const sunY = Math.sin(sunAngle) * 150;
             dirLight.position.set(sunX, Math.max(20, sunY), 60);
 
-            // UI
             const hours = Math.floor(time / 60) % 24;
             const minutes = Math.floor(time % 60);
             const hh = String(hours).padStart(2, '0');
@@ -796,17 +831,17 @@
                 vehicleUI.classList.remove('hidden');
                 playerUI.classList.add('hidden');
                 joystickAreaEl.classList.add('hidden');
-                infoDiv.textContent = 'CWS v0.3 - 🚗 Menyetir | Tekan KELUAR untuk keluar';
+                infoDiv.textContent = 'CWS v0.5 - 🚗 Menyetir | Tekan KELUAR untuk keluar';
             } else {
                 vehicleUI.classList.add('hidden');
                 playerUI.classList.remove('hidden');
                 joystickAreaEl.classList.remove('hidden');
                 if (isNearCar()) {
                     enterBtn.classList.remove('hidden');
-                    infoDiv.textContent = 'CWS v0.3 - 🚗 Dekati mobil, tekan MASUK';
+                    infoDiv.textContent = 'CWS v0.5 - 🚗 Dekati mobil, tekan MASUK';
                 } else {
                     enterBtn.classList.add('hidden');
-                    infoDiv.textContent = 'CWS v0.3 - 🚶 Jalan';
+                    infoDiv.textContent = 'CWS v0.5 - 🚶 Jalan';
                 }
             }
         }
@@ -934,34 +969,80 @@
                 }
             }
 
-            // KAMERA
+            // ========================================================
+            // KAMERA (v0.5: mendukung First Person & Third Person Back)
+            // ========================================================
             if (!state.isDriving) {
-                _offset.set(0, 3.5, -6);
-                _offset.applyQuaternion(playerGroup.quaternion);
-                _targetPos.copy(playerGroup.position).add(_offset);
-                _lookTarget.copy(playerGroup.position).add(new THREE.Vector3(0, 1.5, 0));
+                // ===== PEMAIN =====
+                if (state.cameraMode === 'first') {
+                    // FIRST PERSON: kamera di kepala pemain, melihat ke depan
+                    const headPos = new THREE.Vector3(0, 1.7, 0.2);
+                    headPos.applyQuaternion(playerGroup.quaternion);
+                    _targetPos.copy(playerGroup.position).add(headPos);
 
-                camera.position.lerp(_targetPos, 0.12);
-                cameraLookAt.lerp(_lookTarget, 0.15);
-                camera.lookAt(cameraLookAt);
+                    const forward = new THREE.Vector3(0, 0, 1);
+                    forward.applyQuaternion(playerGroup.quaternion);
+                    _lookTarget.copy(_targetPos).add(forward.multiplyScalar(5));
 
-                if (Math.abs(camera.fov - 60) > 0.5) {
-                    camera.fov += (60 - camera.fov) * 0.1;
-                    camera.updateProjectionMatrix();
+                    camera.position.lerp(_targetPos, 0.3);
+                    cameraLookAt.lerp(_lookTarget, 0.3);
+                    camera.lookAt(cameraLookAt);
+
+                    if (Math.abs(camera.fov - 75) > 0.5) {
+                        camera.fov += (75 - camera.fov) * 0.1;
+                        camera.updateProjectionMatrix();
+                    }
+                } else {
+                    // THIRD PERSON BACK
+                    _offset.set(0, 3.5, -6);
+                    _offset.applyQuaternion(playerGroup.quaternion);
+                    _targetPos.copy(playerGroup.position).add(_offset);
+                    _lookTarget.copy(playerGroup.position).add(new THREE.Vector3(0, 1.5, 0));
+
+                    camera.position.lerp(_targetPos, 0.12);
+                    cameraLookAt.lerp(_lookTarget, 0.15);
+                    camera.lookAt(cameraLookAt);
+
+                    if (Math.abs(camera.fov - 60) > 0.5) {
+                        camera.fov += (60 - camera.fov) * 0.1;
+                        camera.updateProjectionMatrix();
+                    }
                 }
             } else {
-                _offset.set(0, 2.8, -5);
-                _offset.applyQuaternion(carGroup.quaternion);
-                _targetPos.copy(carGroup.position).add(_offset);
-                _lookTarget.copy(carGroup.position).add(new THREE.Vector3(0, 1.2, 0));
+                // ===== KENDARAAN =====
+                if (state.cameraMode === 'first') {
+                    // FIRST PERSON: kamera di dalam mobil, melihat ke depan
+                    const seatPos = new THREE.Vector3(0, 1.2, 0.3);
+                    seatPos.applyQuaternion(carGroup.quaternion);
+                    _targetPos.copy(carGroup.position).add(seatPos);
 
-                camera.position.lerp(_targetPos, 0.18);
-                cameraLookAt.lerp(_lookTarget, 0.25);
-                camera.lookAt(cameraLookAt);
+                    const forward = new THREE.Vector3(0, 0, 1);
+                    forward.applyQuaternion(carGroup.quaternion);
+                    _lookTarget.copy(_targetPos).add(forward.multiplyScalar(5));
 
-                if (Math.abs(camera.fov - 55) > 0.5) {
-                    camera.fov += (55 - camera.fov) * 0.1;
-                    camera.updateProjectionMatrix();
+                    camera.position.lerp(_targetPos, 0.3);
+                    cameraLookAt.lerp(_lookTarget, 0.3);
+                    camera.lookAt(cameraLookAt);
+
+                    if (Math.abs(camera.fov - 75) > 0.5) {
+                        camera.fov += (75 - camera.fov) * 0.1;
+                        camera.updateProjectionMatrix();
+                    }
+                } else {
+                    // THIRD PERSON BACK
+                    _offset.set(0, 2.8, -5);
+                    _offset.applyQuaternion(carGroup.quaternion);
+                    _targetPos.copy(carGroup.position).add(_offset);
+                    _lookTarget.copy(carGroup.position).add(new THREE.Vector3(0, 1.2, 0));
+
+                    camera.position.lerp(_targetPos, 0.18);
+                    cameraLookAt.lerp(_lookTarget, 0.25);
+                    camera.lookAt(cameraLookAt);
+
+                    if (Math.abs(camera.fov - 55) > 0.5) {
+                        camera.fov += (55 - camera.fov) * 0.1;
+                        camera.updateProjectionMatrix();
+                    }
                 }
             }
 
