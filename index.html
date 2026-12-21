@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-    <title>Crime World Series (CWS) v0.7</title>
+    <title>Crime World Series (CWS) v0.8</title>
     <style>
         body {
             margin: 0;
@@ -218,7 +218,7 @@
 </head>
 <body>
     <div id="camera-btn" title="Ubah Kamera">📷</div>
-    <div id="info">CWS v0.7 - 🚶 Jalan</div>
+    <div id="info">CWS v0.8 - 🚶 Jalan</div>
     <div id="time-info">
         <div class="clock" id="clock-display">06:00</div>
         <div class="phase" id="phase-display">🌅 Pagi</div>
@@ -460,14 +460,11 @@
         scene.add(roundaboutGroup);
 
         // ============================================================
-        // GEDUNG PENCAKAR LANGIT DEKORATIF (v0.7)
-        // Tinggi 100–300 m, dengan jendela (kisi) dan pintu.
-        // Ditempatkan di luar jalan (kuadran), tidak mengganggu gameplay.
+        // GEDUNG PENCAKAR LANGIT DEKORATIF
         // ============================================================
         function createSkyscraper(x, z, width, depth, height, color, windowColor) {
             const buildingGroup = new THREE.Group();
 
-            // Badan gedung
             const bodyMat = new THREE.MeshStandardMaterial({
                 color: color,
                 roughness: 0.8,
@@ -482,7 +479,6 @@
             bodyMesh.receiveShadow = true;
             buildingGroup.add(bodyMesh);
 
-            // Jendela (kisi bercahaya) di keempat sisi
             const winMat = new THREE.MeshStandardMaterial({
                 color: 0x88ccff,
                 emissive: windowColor,
@@ -495,19 +491,16 @@
             const spacingZ = depth / 5;
             const floors = Math.floor(height / 5);
 
-            // Sisi depan & belakang (menghadap ±Z)
             for (let f = 1; f < floors; f++) {
                 const y = f * 5;
                 for (let i = -2; i <= 2; i++) {
                     const wx = i * spacingX;
-                    // Depan (+Z)
                     const winFront = new THREE.Mesh(
                         new THREE.BoxGeometry(winW, winH, 0.1),
                         winMat
                     );
                     winFront.position.set(wx, y, depth / 2 + 0.05);
                     buildingGroup.add(winFront);
-                    // Belakang (-Z)
                     const winBack = new THREE.Mesh(
                         new THREE.BoxGeometry(winW, winH, 0.1),
                         winMat
@@ -515,7 +508,6 @@
                     winBack.position.set(wx, y, -depth / 2 - 0.05);
                     buildingGroup.add(winBack);
                 }
-                // Sisi kiri & kanan (menghadap ±X)
                 for (let i = -2; i <= 2; i++) {
                     const wz = i * spacingZ;
                     const winLeft = new THREE.Mesh(
@@ -533,7 +525,6 @@
                 }
             }
 
-            // Pintu di lantai dasar (sisi depan +Z)
             const doorMat = new THREE.MeshStandardMaterial({
                 color: 0x332211,
                 roughness: 0.6
@@ -545,7 +536,6 @@
             door.position.set(0, 2, depth / 2 + 0.15);
             buildingGroup.add(door);
 
-            // Bingkai pintu
             const doorFrameMat = new THREE.MeshStandardMaterial({ color: 0xaaaaaa });
             const doorFrameTop = new THREE.Mesh(
                 new THREE.BoxGeometry(width * 0.25, 0.4, 0.3),
@@ -554,7 +544,6 @@
             doorFrameTop.position.set(0, 4.2, depth / 2 + 0.15);
             buildingGroup.add(doorFrameTop);
 
-            // Atap datar dengan aksen
             const roofMat = new THREE.MeshStandardMaterial({ color: 0x555555 });
             const roof = new THREE.Mesh(
                 new THREE.BoxGeometry(width * 0.9, 1.5, depth * 0.9),
@@ -564,7 +553,6 @@
             roof.castShadow = true;
             buildingGroup.add(roof);
 
-            // Antena kecil di puncak
             const antennaMat = new THREE.MeshStandardMaterial({ color: 0xcccccc });
             const antenna = new THREE.Mesh(
                 new THREE.CylinderGeometry(0.2, 0.2, 6, 8),
@@ -578,22 +566,16 @@
             return buildingGroup;
         }
 
-        // Daftar gedung: [x, z, width, depth, height, color, windowColor]
-        // Ditempatkan di kuadran (di luar jalan), tinggi 100–300 m.
         const skyscrapers = [
-            // Kuadran Timur-Laut (+X, +Z)
             { x: 120, z: 120, w: 40, d: 40, h: 180, color: 0x8899aa, win: 0x6699cc },
             { x: 180, z: 100, w: 35, d: 35, h: 250, color: 0xaa8866, win: 0xffcc88 },
             { x: 100, z: 180, w: 30, d: 30, h: 120, color: 0x667788, win: 0x88aaff },
-            // Kuadran Barat-Laut (-X, +Z)
             { x: -120, z: 120, w: 38, d: 38, h: 200, color: 0x99aa88, win: 0xaaffaa },
             { x: -180, z: 100, w: 32, d: 32, h: 300, color: 0x776655, win: 0xffddaa },
             { x: -100, z: 180, w: 36, d: 36, h: 150, color: 0x887766, win: 0xffbb88 },
-            // Kuadran Timur-Selatan (+X, -Z)
             { x: 120, z: -120, w: 40, d: 40, h: 220, color: 0x668899, win: 0x99ccff },
             { x: 180, z: -100, w: 34, d: 34, h: 160, color: 0x998877, win: 0xffeeaa },
             { x: 100, z: -180, w: 30, d: 30, h: 280, color: 0x778899, win: 0xaaccee },
-            // Kuadran Barat-Selatan (-X, -Z)
             { x: -120, z: -120, w: 36, d: 36, h: 190, color: 0x889977, win: 0xbbffbb },
             { x: -180, z: -100, w: 32, d: 32, h: 240, color: 0xaa9988, win: 0xffddbb },
             { x: -100, z: -180, w: 34, d: 34, h: 130, color: 0x776688, win: 0xccbbff },
@@ -652,7 +634,7 @@
         scene.add(playerGroup);
 
         // ============================================================
-        // KENDARAAN: RIGATE
+        // KENDARAAN 1: RIGATE (Sedan)
         // ============================================================
         const carGroup = new THREE.Group();
 
@@ -695,7 +677,6 @@
             carGroup.add(wheel);
         });
 
-        // Lampu depan mobil
         const headlightMat = new THREE.MeshStandardMaterial({
             color: 0xffffee,
             emissive: 0x000000,
@@ -709,7 +690,6 @@
         rightLight.position.set(0.6, 0.7, 2.1);
         carGroup.add(rightLight);
 
-        // SpotLight lampu depan
         const leftHeadlight = new THREE.SpotLight(0xffffcc, 0, 40, Math.PI / 6, 0.5, 1);
         leftHeadlight.position.set(-0.6, 0.7, 2.1);
         leftHeadlight.target.position.set(-0.6, 0.5, 10);
@@ -730,6 +710,125 @@
         scene.add(carGroup);
 
         // ============================================================
+        // KENDARAAN 2: BMX (v0.8) — Sepeda BMX, 120 km/jam, tanpa lampu
+        // ============================================================
+        const bmxGroup = new THREE.Group();
+
+        // Rangka BMX (tabung-tabung)
+        const frameMat = new THREE.MeshStandardMaterial({ color: 0x2222aa, metalness: 0.4, roughness: 0.5 });
+
+        // Tabung utama (dari stang ke tiang tempat duduk)
+        const mainTube = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.2, 8), frameMat);
+        mainTube.position.set(0, 0.9, 0);
+        mainTube.rotation.x = Math.PI / 2;
+        mainTube.castShadow = true;
+        bmxGroup.add(mainTube);
+
+        // Tabung bawah (dari pedal ke stang)
+        const downTube = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.0, 8), frameMat);
+        downTube.position.set(0, 0.7, 0.5);
+        downTube.rotation.x = Math.PI / 3;
+        downTube.castShadow = true;
+        bmxGroup.add(downTube);
+
+        // Tiang tempat duduk
+        const seatTube = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.8, 8), frameMat);
+        seatTube.position.set(0, 0.9, -0.5);
+        seatTube.rotation.z = 0;
+        seatTube.castShadow = true;
+        bmxGroup.add(seatTube);
+
+        // Tiang stang (head tube)
+        const headTube = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.7, 8), frameMat);
+        headTube.position.set(0, 1.0, 0.6);
+        headTube.castShadow = true;
+        bmxGroup.add(headTube);
+
+        // Stang (handlebar)
+        const handlebarMat = new THREE.MeshStandardMaterial({ color: 0x333333 });
+        const handlebar = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.8, 8), handlebarMat);
+        handlebar.position.set(0, 1.35, 0.6);
+        handlebar.rotation.z = Math.PI / 2;
+        handlebar.castShadow = true;
+        bmxGroup.add(handlebar);
+
+        // Ujung stang kiri & kanan (grip)
+        const gripMat = new THREE.MeshStandardMaterial({ color: 0x111111 });
+        const leftGrip = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.25, 8), gripMat);
+        leftGrip.position.set(-0.35, 1.35, 0.6);
+        leftGrip.rotation.z = Math.PI / 2;
+        bmxGroup.add(leftGrip);
+
+        const rightGrip = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.25, 8), gripMat);
+        rightGrip.position.set(0.35, 1.35, 0.6);
+        rightGrip.rotation.z = Math.PI / 2;
+        bmxGroup.add(rightGrip);
+
+        // Tempat duduk (saddle)
+        const seatMat = new THREE.MeshStandardMaterial({ color: 0x111111 });
+        const seat = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.08, 0.45), seatMat);
+        seat.position.set(0, 1.25, -0.5);
+        seat.castShadow = true;
+        bmxGroup.add(seat);
+
+        // Roda depan & belakang
+        const bmxWheelMat = new THREE.MeshStandardMaterial({ color: 0x111111 });
+        const bmxWheelGeo = new THREE.TorusGeometry(0.4, 0.08, 12, 24);
+
+        const frontWheel = new THREE.Mesh(bmxWheelGeo, bmxWheelMat);
+        frontWheel.position.set(0, 0.4, 0.8);
+        frontWheel.rotation.y = Math.PI / 2;
+        frontWheel.castShadow = true;
+        bmxGroup.add(frontWheel);
+
+        const rearWheel = new THREE.Mesh(bmxWheelGeo, bmxWheelMat);
+        rearWheel.position.set(0, 0.4, -0.8);
+        rearWheel.rotation.y = Math.PI / 2;
+        rearWheel.castShadow = true;
+        bmxGroup.add(rearWheel);
+
+        // Jari-jari roda (simbolis)
+        const spokeMat = new THREE.MeshStandardMaterial({ color: 0xaaaaaa });
+        for (let i = 0; i < 6; i++) {
+            const angle = (i / 6) * Math.PI * 2;
+            const spokeF = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.7, 4), spokeMat);
+            spokeF.position.set(0, 0.4, 0.8);
+            spokeF.rotation.z = angle;
+            bmxGroup.add(spokeF);
+            const spokeR = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.7, 4), spokeMat);
+            spokeR.position.set(0, 0.4, -0.8);
+            spokeR.rotation.z = angle;
+            bmxGroup.add(spokeR);
+        }
+
+        // Pedal & crank
+        const crankMat = new THREE.MeshStandardMaterial({ color: 0x555555 });
+        const crank = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.5, 8), crankMat);
+        crank.position.set(0, 0.5, 0);
+        crank.rotation.z = Math.PI / 2;
+        bmxGroup.add(crank);
+
+        const pedalMat = new THREE.MeshStandardMaterial({ color: 0x222222 });
+        const leftPedal = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.05, 0.25), pedalMat);
+        leftPedal.position.set(-0.3, 0.5, 0);
+        bmxGroup.add(leftPedal);
+
+        const rightPedal = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.05, 0.25), pedalMat);
+        rightPedal.position.set(0.3, 0.5, 0);
+        bmxGroup.add(rightPedal);
+
+        // Rantai (simbolis)
+        const chainMat = new THREE.MeshStandardMaterial({ color: 0x333333 });
+        const chain = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.02, 1.0), chainMat);
+        chain.position.set(0.15, 0.5, -0.3);
+        bmxGroup.add(chain);
+
+        // Posisi awal BMX (di dekat jalan, sedikit ke samping mobil)
+        bmxGroup.position.set(-6, 0, 24);
+        bmxGroup.rotation.y = 0;
+        scene.add(bmxGroup);
+
+        // ============================================================
         // STATE
         // ============================================================
         const state = {
@@ -745,6 +844,13 @@
             carBrakeDecel: 30,
             carTurnSpeed: 1.8,
             isDriving: false,
+            currentVehicle: null, // 'rigate' atau 'bmx'
+            bmxSpeed: 0,
+            bmxRotation: 0,
+            bmxMaxSpeed: 120 / 3.6,
+            bmxAccel: 12,
+            bmxBrakeDecel: 25,
+            bmxTurnSpeed: 2.2,
             moveInput: { x: 0, y: 0 },
             jumpPressed: false,
             punchPressed: false,
@@ -901,6 +1007,16 @@
             return playerGroup.position.distanceTo(carGroup.position) < 4.0;
         }
 
+        function isNearBmx() {
+            return playerGroup.position.distanceTo(bmxGroup.position) < 3.5;
+        }
+
+        function getNearVehicle() {
+            if (isNearCar()) return 'rigate';
+            if (isNearBmx()) return 'bmx';
+            return null;
+        }
+
         // ============================================================
         // SIKLUS WAKTU
         // ============================================================
@@ -1031,23 +1147,38 @@
         const joystickAreaEl = document.getElementById('joystick-area');
         const enterBtn       = document.getElementById('enter-btn');
         const infoDiv        = document.getElementById('info');
+        const lightBtnEl     = document.getElementById('light-btn');
 
         function updateUI() {
             if (state.isDriving) {
                 vehicleUI.classList.remove('hidden');
                 playerUI.classList.add('hidden');
                 joystickAreaEl.classList.add('hidden');
-                infoDiv.textContent = 'CWS v0.7 - 🚗 Menyetir';
+
+                // Sembunyikan tombol lampu jika mengendarai BMX
+                if (state.currentVehicle === 'bmx') {
+                    lightBtnEl.classList.add('hidden');
+                    infoDiv.textContent = 'CWS v0.8 - 🚲 Menyetir BMX';
+                } else {
+                    lightBtnEl.classList.remove('hidden');
+                    infoDiv.textContent = 'CWS v0.8 - 🚗 Menyetir Rigate';
+                }
             } else {
                 vehicleUI.classList.add('hidden');
                 playerUI.classList.remove('hidden');
                 joystickAreaEl.classList.remove('hidden');
-                if (isNearCar()) {
+                lightBtnEl.classList.remove('hidden');
+
+                const near = getNearVehicle();
+                if (near === 'rigate') {
                     enterBtn.classList.remove('hidden');
-                    infoDiv.textContent = 'CWS v0.7 - 🚗 Dekati mobil, tekan MASUK';
+                    infoDiv.textContent = 'CWS v0.8 - 🚗 Dekati Rigate, tekan MASUK';
+                } else if (near === 'bmx') {
+                    enterBtn.classList.remove('hidden');
+                    infoDiv.textContent = 'CWS v0.8 - 🚲 Dekati BMX, tekan MASUK';
                 } else {
                     enterBtn.classList.add('hidden');
-                    infoDiv.textContent = 'CWS v0.7 - 🚶 Jalan';
+                    infoDiv.textContent = 'CWS v0.8 - 🚶 Jalan';
                 }
             }
         }
@@ -1072,6 +1203,7 @@
             updateTimeOfDay();
 
             if (!state.isDriving) {
+                // ===== PEMAIN JALAN KAKI =====
                 const moveX = state.moveInput.x;
                 const moveY = state.moveInput.y;
                 const speed = state.playerSpeed;
@@ -1118,19 +1250,32 @@
                     }
                 }
 
+                // MASUK kendaraan (Rigate atau BMX)
                 if (state.enterPressed) {
                     state.enterPressed = false;
-                    if (isNearCar()) {
+                    const near = getNearVehicle();
+                    if (near === 'rigate') {
                         state.isDriving = true;
+                        state.currentVehicle = 'rigate';
                         playerGroup.visible = false;
                         carGroup.position.copy(playerGroup.position);
                         carGroup.position.y = 0;
                         carGroup.rotation.y = playerGroup.rotation.y;
                         state.carRotation = carGroup.rotation.y;
                         state.carSpeed = 0;
+                    } else if (near === 'bmx') {
+                        state.isDriving = true;
+                        state.currentVehicle = 'bmx';
+                        playerGroup.visible = false;
+                        bmxGroup.position.copy(playerGroup.position);
+                        bmxGroup.position.y = 0;
+                        bmxGroup.rotation.y = playerGroup.rotation.y;
+                        state.bmxRotation = bmxGroup.rotation.y;
+                        state.bmxSpeed = 0;
                     }
                 }
-            } else {
+            } else if (state.currentVehicle === 'rigate') {
+                // ===== MOBIL RIGATE =====
                 if (state.gasPressed) {
                     state.carSpeed += state.carAccel * delta;
                 }
@@ -1164,6 +1309,7 @@
                 if (state.exitPressed) {
                     state.exitPressed = false;
                     state.isDriving = false;
+                    state.currentVehicle = null;
                     playerGroup.visible = true;
                     const side = new THREE.Vector3(
                         Math.cos(state.carRotation), 0, -Math.sin(state.carRotation)
@@ -1173,10 +1319,55 @@
                     playerGroup.position.y = 0;
                     state.carSpeed = 0;
                 }
+            } else if (state.currentVehicle === 'bmx') {
+                // ===== BMX =====
+                if (state.gasPressed) {
+                    state.bmxSpeed += state.bmxAccel * delta;
+                }
+                if (state.brakePressed) {
+                    state.bmxSpeed -= state.bmxBrakeDecel * delta;
+                    if (state.bmxSpeed < 0) state.bmxSpeed = 0;
+                }
+                state.bmxSpeed *= (1 - 0.5 * delta);
+
+                if (state.bmxSpeed > state.bmxMaxSpeed) state.bmxSpeed = state.bmxMaxSpeed;
+                if (state.bmxSpeed < 0) state.bmxSpeed = 0;
+
+                if (state.leftPressed) {
+                    state.bmxRotation += state.bmxTurnSpeed * delta * (state.bmxSpeed / 10 + 0.5);
+                }
+                if (state.rightPressed) {
+                    state.bmxRotation -= state.bmxTurnSpeed * delta * (state.bmxSpeed / 10 + 0.5);
+                }
+
+                const forward = new THREE.Vector3(
+                    Math.sin(state.bmxRotation), 0, Math.cos(state.bmxRotation)
+                );
+                bmxGroup.position.x += forward.x * state.bmxSpeed * delta;
+                bmxGroup.position.z += forward.z * state.bmxSpeed * delta;
+                bmxGroup.rotation.y = state.bmxRotation;
+
+                const limit = WORLD_HALF - 2;
+                bmxGroup.position.x = Math.max(-limit, Math.min(limit, bmxGroup.position.x));
+                bmxGroup.position.z = Math.max(-limit, Math.min(limit, bmxGroup.position.z));
+
+                if (state.exitPressed) {
+                    state.exitPressed = false;
+                    state.isDriving = false;
+                    state.currentVehicle = null;
+                    playerGroup.visible = true;
+                    const side = new THREE.Vector3(
+                        Math.cos(state.bmxRotation), 0, -Math.sin(state.bmxRotation)
+                    );
+                    playerGroup.position.copy(bmxGroup.position);
+                    playerGroup.position.addScaledVector(side, 1.5);
+                    playerGroup.position.y = 0;
+                    state.bmxSpeed = 0;
+                }
             }
 
             // ========================================================
-            // KAMERA (v0.7: First Person menyetir = POV kaca mengemudi)
+            // KAMERA
             // ========================================================
             if (!state.isDriving) {
                 // ===== PEMAIN =====
@@ -1216,13 +1407,9 @@
                         camera.updateProjectionMatrix();
                     }
                 }
-            } else {
-                // ===== KENDARAAN =====
+            } else if (state.currentVehicle === 'rigate') {
+                // ===== KAMERA MOBIL =====
                 if (state.cameraMode === 'first') {
-                    // FIRST PERSON: POV dari dalam kabin, melihat melalui kaca depan.
-                    // Kamera diposisikan di belakang kaca depan (di kursi pengemudi),
-                    // di ketinggian mata, menghadap ke depan (+Z lokal mobil).
-                    // Kaca depan disembunyikan agar pandangan lurus ke depan tanpa halangan.
                     const seatPos = new THREE.Vector3(0, 1.15, -0.2);
                     seatPos.applyQuaternion(carGroup.quaternion);
                     _targetPos.copy(carGroup.position).add(seatPos);
@@ -1240,10 +1427,8 @@
                         camera.updateProjectionMatrix();
                     }
 
-                    // Sembunyikan kaca depan agar pandangan ke depan bebas
                     windshield.visible = false;
                 } else {
-                    // THIRD PERSON BACK
                     _offset.set(0, 2.8, -5);
                     _offset.applyQuaternion(carGroup.quaternion);
                     _targetPos.copy(carGroup.position).add(_offset);
@@ -1259,6 +1444,42 @@
                     }
 
                     windshield.visible = true;
+                }
+            } else if (state.currentVehicle === 'bmx') {
+                // ===== KAMERA BMX =====
+                if (state.cameraMode === 'first') {
+                    // First Person BMX: kamera di atas stang, melihat ke depan
+                    const headPos = new THREE.Vector3(0, 1.7, 0.2);
+                    headPos.applyQuaternion(bmxGroup.quaternion);
+                    _targetPos.copy(bmxGroup.position).add(headPos);
+
+                    const forward = new THREE.Vector3(0, 0, 1);
+                    forward.applyQuaternion(bmxGroup.quaternion);
+                    _lookTarget.copy(_targetPos).add(forward.multiplyScalar(6));
+
+                    camera.position.lerp(_targetPos, 0.35);
+                    cameraLookAt.lerp(_lookTarget, 0.35);
+                    camera.lookAt(cameraLookAt);
+
+                    if (Math.abs(camera.fov - 80) > 0.5) {
+                        camera.fov += (80 - camera.fov) * 0.1;
+                        camera.updateProjectionMatrix();
+                    }
+                } else {
+                    // Third Person Back BMX
+                    _offset.set(0, 2.5, -4);
+                    _offset.applyQuaternion(bmxGroup.quaternion);
+                    _targetPos.copy(bmxGroup.position).add(_offset);
+                    _lookTarget.copy(bmxGroup.position).add(new THREE.Vector3(0, 1.2, 0));
+
+                    camera.position.lerp(_targetPos, 0.18);
+                    cameraLookAt.lerp(_lookTarget, 0.25);
+                    camera.lookAt(cameraLookAt);
+
+                    if (Math.abs(camera.fov - 60) > 0.5) {
+                        camera.fov += (60 - camera.fov) * 0.1;
+                        camera.updateProjectionMatrix();
+                    }
                 }
             }
 
