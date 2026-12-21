@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-    <title>Crime World Series (CWS) v0.6</title>
+    <title>Crime World Series (CWS) v0.7</title>
     <style>
         body {
             margin: 0;
@@ -218,7 +218,7 @@
 </head>
 <body>
     <div id="camera-btn" title="Ubah Kamera">📷</div>
-    <div id="info">CWS v0.6 - 🚶 Jalan</div>
+    <div id="info">CWS v0.7 - 🚶 Jalan</div>
     <div id="time-info">
         <div class="clock" id="clock-display">06:00</div>
         <div class="phase" id="phase-display">🌅 Pagi</div>
@@ -318,7 +318,7 @@
         // TANAH DASAR
         // ============================================================
         const ground = new THREE.Mesh(
-            new THREE.PlaneGeometry(ROAD_LENGTH + 160, ROAD_LENGTH + 160),
+            new THREE.PlaneGeometry(ROAD_LENGTH + 400, ROAD_LENGTH + 400),
             matGround
         );
         ground.rotation.x = -Math.PI / 2;
@@ -460,6 +460,150 @@
         scene.add(roundaboutGroup);
 
         // ============================================================
+        // GEDUNG PENCAKAR LANGIT DEKORATIF (v0.7)
+        // Tinggi 100–300 m, dengan jendela (kisi) dan pintu.
+        // Ditempatkan di luar jalan (kuadran), tidak mengganggu gameplay.
+        // ============================================================
+        function createSkyscraper(x, z, width, depth, height, color, windowColor) {
+            const buildingGroup = new THREE.Group();
+
+            // Badan gedung
+            const bodyMat = new THREE.MeshStandardMaterial({
+                color: color,
+                roughness: 0.8,
+                metalness: 0.2
+            });
+            const bodyMesh = new THREE.Mesh(
+                new THREE.BoxGeometry(width, height, depth),
+                bodyMat
+            );
+            bodyMesh.position.y = height / 2;
+            bodyMesh.castShadow = true;
+            bodyMesh.receiveShadow = true;
+            buildingGroup.add(bodyMesh);
+
+            // Jendela (kisi bercahaya) di keempat sisi
+            const winMat = new THREE.MeshStandardMaterial({
+                color: 0x88ccff,
+                emissive: windowColor,
+                emissiveIntensity: 0.6
+            });
+
+            const winW = width * 0.15;
+            const winH = 2.5;
+            const spacingX = width / 5;
+            const spacingZ = depth / 5;
+            const floors = Math.floor(height / 5);
+
+            // Sisi depan & belakang (menghadap ±Z)
+            for (let f = 1; f < floors; f++) {
+                const y = f * 5;
+                for (let i = -2; i <= 2; i++) {
+                    const wx = i * spacingX;
+                    // Depan (+Z)
+                    const winFront = new THREE.Mesh(
+                        new THREE.BoxGeometry(winW, winH, 0.1),
+                        winMat
+                    );
+                    winFront.position.set(wx, y, depth / 2 + 0.05);
+                    buildingGroup.add(winFront);
+                    // Belakang (-Z)
+                    const winBack = new THREE.Mesh(
+                        new THREE.BoxGeometry(winW, winH, 0.1),
+                        winMat
+                    );
+                    winBack.position.set(wx, y, -depth / 2 - 0.05);
+                    buildingGroup.add(winBack);
+                }
+                // Sisi kiri & kanan (menghadap ±X)
+                for (let i = -2; i <= 2; i++) {
+                    const wz = i * spacingZ;
+                    const winLeft = new THREE.Mesh(
+                        new THREE.BoxGeometry(0.1, winH, winW),
+                        winMat
+                    );
+                    winLeft.position.set(-width / 2 - 0.05, y, wz);
+                    buildingGroup.add(winLeft);
+                    const winRight = new THREE.Mesh(
+                        new THREE.BoxGeometry(0.1, winH, winW),
+                        winMat
+                    );
+                    winRight.position.set(width / 2 + 0.05, y, wz);
+                    buildingGroup.add(winRight);
+                }
+            }
+
+            // Pintu di lantai dasar (sisi depan +Z)
+            const doorMat = new THREE.MeshStandardMaterial({
+                color: 0x332211,
+                roughness: 0.6
+            });
+            const door = new THREE.Mesh(
+                new THREE.BoxGeometry(width * 0.2, 4, 0.2),
+                doorMat
+            );
+            door.position.set(0, 2, depth / 2 + 0.15);
+            buildingGroup.add(door);
+
+            // Bingkai pintu
+            const doorFrameMat = new THREE.MeshStandardMaterial({ color: 0xaaaaaa });
+            const doorFrameTop = new THREE.Mesh(
+                new THREE.BoxGeometry(width * 0.25, 0.4, 0.3),
+                doorFrameMat
+            );
+            doorFrameTop.position.set(0, 4.2, depth / 2 + 0.15);
+            buildingGroup.add(doorFrameTop);
+
+            // Atap datar dengan aksen
+            const roofMat = new THREE.MeshStandardMaterial({ color: 0x555555 });
+            const roof = new THREE.Mesh(
+                new THREE.BoxGeometry(width * 0.9, 1.5, depth * 0.9),
+                roofMat
+            );
+            roof.position.y = height + 0.75;
+            roof.castShadow = true;
+            buildingGroup.add(roof);
+
+            // Antena kecil di puncak
+            const antennaMat = new THREE.MeshStandardMaterial({ color: 0xcccccc });
+            const antenna = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.2, 0.2, 6, 8),
+                antennaMat
+            );
+            antenna.position.y = height + 4;
+            buildingGroup.add(antenna);
+
+            buildingGroup.position.set(x, 0, z);
+            scene.add(buildingGroup);
+            return buildingGroup;
+        }
+
+        // Daftar gedung: [x, z, width, depth, height, color, windowColor]
+        // Ditempatkan di kuadran (di luar jalan), tinggi 100–300 m.
+        const skyscrapers = [
+            // Kuadran Timur-Laut (+X, +Z)
+            { x: 120, z: 120, w: 40, d: 40, h: 180, color: 0x8899aa, win: 0x6699cc },
+            { x: 180, z: 100, w: 35, d: 35, h: 250, color: 0xaa8866, win: 0xffcc88 },
+            { x: 100, z: 180, w: 30, d: 30, h: 120, color: 0x667788, win: 0x88aaff },
+            // Kuadran Barat-Laut (-X, +Z)
+            { x: -120, z: 120, w: 38, d: 38, h: 200, color: 0x99aa88, win: 0xaaffaa },
+            { x: -180, z: 100, w: 32, d: 32, h: 300, color: 0x776655, win: 0xffddaa },
+            { x: -100, z: 180, w: 36, d: 36, h: 150, color: 0x887766, win: 0xffbb88 },
+            // Kuadran Timur-Selatan (+X, -Z)
+            { x: 120, z: -120, w: 40, d: 40, h: 220, color: 0x668899, win: 0x99ccff },
+            { x: 180, z: -100, w: 34, d: 34, h: 160, color: 0x998877, win: 0xffeeaa },
+            { x: 100, z: -180, w: 30, d: 30, h: 280, color: 0x778899, win: 0xaaccee },
+            // Kuadran Barat-Selatan (-X, -Z)
+            { x: -120, z: -120, w: 36, d: 36, h: 190, color: 0x889977, win: 0xbbffbb },
+            { x: -180, z: -100, w: 32, d: 32, h: 240, color: 0xaa9988, win: 0xffddbb },
+            { x: -100, z: -180, w: 34, d: 34, h: 130, color: 0x776688, win: 0xccbbff },
+        ];
+
+        skyscrapers.forEach(s => {
+            createSkyscraper(s.x, s.z, s.w, s.d, s.h, s.color, s.win);
+        });
+
+        // ============================================================
         // PEMAIN
         // ============================================================
         const playerGroup = new THREE.Group();
@@ -551,7 +695,7 @@
             carGroup.add(wheel);
         });
 
-        // Lampu depan mobil (bisa dinyalakan/dimatikan)
+        // Lampu depan mobil
         const headlightMat = new THREE.MeshStandardMaterial({
             color: 0xffffee,
             emissive: 0x000000,
@@ -565,7 +709,7 @@
         rightLight.position.set(0.6, 0.7, 2.1);
         carGroup.add(rightLight);
 
-        // Senter mobil (SpotLight) untuk efek lampu menyala
+        // SpotLight lampu depan
         const leftHeadlight = new THREE.SpotLight(0xffffcc, 0, 40, Math.PI / 6, 0.5, 1);
         leftHeadlight.position.set(-0.6, 0.7, 2.1);
         leftHeadlight.target.position.set(-0.6, 0.5, 10);
@@ -578,7 +722,6 @@
         carGroup.add(rightHeadlight);
         carGroup.add(rightHeadlight.target);
 
-        // Point light kecil di depan mobil untuk efek glow
         const frontGlow = new THREE.PointLight(0xffffcc, 0, 8);
         frontGlow.position.set(0, 0.7, 2.5);
         carGroup.add(frontGlow);
@@ -614,7 +757,7 @@
             timeOfDay: 6 * 60,
             daySpeed: 10,
             cameraMode: 'third',
-            headlightsOn: false, // v0.6: lampu mobil
+            headlightsOn: false,
         };
 
         // ============================================================
@@ -720,7 +863,7 @@
         });
 
         // ============================================================
-        // v0.6: TOMBOL LAMPU MOBIL
+        // TOMBOL LAMPU MOBIL
         // ============================================================
         const lightBtn = document.getElementById('light-btn');
         lightBtn.addEventListener('pointerdown', (e) => {
@@ -729,7 +872,6 @@
             lightBtn.textContent = state.headlightsOn ? '💡 ON' : '💡 OFF';
             lightBtn.classList.toggle('on', state.headlightsOn);
 
-            // Atur material lampu
             if (state.headlightsOn) {
                 headlightMat.emissive.setHex(0xffffaa);
                 headlightMat.emissiveIntensity = 1.5;
@@ -738,7 +880,6 @@
                 headlightMat.emissiveIntensity = 0;
             }
 
-            // Atur SpotLight & PointLight
             const intensity = state.headlightsOn ? 3.5 : 0;
             leftHeadlight.intensity = intensity;
             rightHeadlight.intensity = intensity;
@@ -896,17 +1037,17 @@
                 vehicleUI.classList.remove('hidden');
                 playerUI.classList.add('hidden');
                 joystickAreaEl.classList.add('hidden');
-                infoDiv.textContent = 'CWS v0.6 - 🚗 Menyetir';
+                infoDiv.textContent = 'CWS v0.7 - 🚗 Menyetir';
             } else {
                 vehicleUI.classList.add('hidden');
                 playerUI.classList.remove('hidden');
                 joystickAreaEl.classList.remove('hidden');
                 if (isNearCar()) {
                     enterBtn.classList.remove('hidden');
-                    infoDiv.textContent = 'CWS v0.6 - 🚗 Dekati mobil, tekan MASUK';
+                    infoDiv.textContent = 'CWS v0.7 - 🚗 Dekati mobil, tekan MASUK';
                 } else {
                     enterBtn.classList.add('hidden');
-                    infoDiv.textContent = 'CWS v0.6 - 🚶 Jalan';
+                    infoDiv.textContent = 'CWS v0.7 - 🚶 Jalan';
                 }
             }
         }
@@ -1035,13 +1176,11 @@
             }
 
             // ========================================================
-            // KAMERA (v0.6: First Person diperbaiki)
+            // KAMERA (v0.7: First Person menyetir = POV kaca mengemudi)
             // ========================================================
             if (!state.isDriving) {
                 // ===== PEMAIN =====
                 if (state.cameraMode === 'first') {
-                    // FIRST PERSON: kamera di posisi kepala, melihat ke depan.
-                    // Badan pemain disembunyikan agar tidak terlihat di bawah layar.
                     playerGroup.visible = false;
 
                     const headPos = new THREE.Vector3(0, 1.7, 0.15);
@@ -1061,7 +1200,6 @@
                         camera.updateProjectionMatrix();
                     }
                 } else {
-                    // THIRD PERSON BACK
                     playerGroup.visible = true;
 
                     _offset.set(0, 3.5, -6);
@@ -1081,27 +1219,28 @@
             } else {
                 // ===== KENDARAAN =====
                 if (state.cameraMode === 'first') {
-                    // FIRST PERSON: POV dari kaca mengemudi.
-                    // Kamera di dalam kabin, sedikit di atas dashboard, melihat ke depan.
-                    const seatPos = new THREE.Vector3(0, 1.2, 0.6);
+                    // FIRST PERSON: POV dari dalam kabin, melihat melalui kaca depan.
+                    // Kamera diposisikan di belakang kaca depan (di kursi pengemudi),
+                    // di ketinggian mata, menghadap ke depan (+Z lokal mobil).
+                    // Kaca depan disembunyikan agar pandangan lurus ke depan tanpa halangan.
+                    const seatPos = new THREE.Vector3(0, 1.15, -0.2);
                     seatPos.applyQuaternion(carGroup.quaternion);
                     _targetPos.copy(carGroup.position).add(seatPos);
 
                     const forward = new THREE.Vector3(0, 0, 1);
                     forward.applyQuaternion(carGroup.quaternion);
-                    _lookTarget.copy(_targetPos).add(forward.multiplyScalar(5));
+                    _lookTarget.copy(_targetPos).add(forward.multiplyScalar(8));
 
-                    camera.position.lerp(_targetPos, 0.3);
-                    cameraLookAt.lerp(_lookTarget, 0.3);
+                    camera.position.lerp(_targetPos, 0.4);
+                    cameraLookAt.lerp(_lookTarget, 0.4);
                     camera.lookAt(cameraLookAt);
 
-                    // FOV lebih lebar agar pandangan ke depan maksimal
-                    if (Math.abs(camera.fov - 80) > 0.5) {
-                        camera.fov += (80 - camera.fov) * 0.1;
+                    if (Math.abs(camera.fov - 85) > 0.5) {
+                        camera.fov += (85 - camera.fov) * 0.1;
                         camera.updateProjectionMatrix();
                     }
 
-                    // Sembunyikan kaca depan agar tidak menutupi pandangan
+                    // Sembunyikan kaca depan agar pandangan ke depan bebas
                     windshield.visible = false;
                 } else {
                     // THIRD PERSON BACK
@@ -1119,7 +1258,6 @@
                         camera.updateProjectionMatrix();
                     }
 
-                    // Tampilkan kaca depan kembali
                     windshield.visible = true;
                 }
             }
