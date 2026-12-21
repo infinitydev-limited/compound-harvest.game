@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-    <title>Crime World Series (CWS) v0.8</title>
+    <title>Crime World Series (CWS) v0.9</title>
     <style>
         body {
             margin: 0;
@@ -218,7 +218,7 @@
 </head>
 <body>
     <div id="camera-btn" title="Ubah Kamera">📷</div>
-    <div id="info">CWS v0.8 - 🚶 Jalan</div>
+    <div id="info">CWS v0.9 - 🚶 Jalan</div>
     <div id="time-info">
         <div class="clock" id="clock-display">06:00</div>
         <div class="phase" id="phase-display">🌅 Pagi</div>
@@ -325,6 +325,15 @@
         ground.position.y = -0.02;
         ground.receiveShadow = true;
         scene.add(ground);
+
+        // ============================================================
+        // DATA COLLISION
+        // ============================================================
+        // Setiap objek collision adalah AABB (kotak) dengan posisi & ukuran.
+        // Ini menyimpan semua "solid" di dunia.
+        const colliders = [];
+        // Untuk objek yang bisa terpental (bukan gedung)
+        const dynamicObjects = [];
 
         // ============================================================
         // JALAN LURUS DARI 4 ARAH
@@ -460,11 +469,80 @@
         scene.add(roundaboutGroup);
 
         // ============================================================
-        // GEDUNG PENCAKAR LANGIT DEKORATIF
+        // GEDUNG PENCAKAR LANGIT + TROTOAR SEKITAR (v0.9)
         // ============================================================
         function createSkyscraper(x, z, width, depth, height, color, windowColor) {
             const buildingGroup = new THREE.Group();
 
+            // --- TROTOAR SEKITAR GEDUNG (v0.9) ---
+            // Trotoar adalah plat abu-abu di sekitar gedung yang membentang
+            // sampai menyambung ke trotoar jalan terdekat.
+            const sidewalkWidth = 2.5; // lebar trotoar di sekitar gedung
+            const sidewalkMat = new THREE.MeshStandardMaterial({ color: 0x888888 });
+
+            // Tentukan arah sambungan ke trotoar jalan terdekat:
+            // Jika |x| > |z| → gedung lebih dekat ke jalan sumbu X
+            //   (jalan horizontal membentang di sumbu X, trotoar di z = ±(ROAD_WIDTH/2 + SIDEWALK_WIDTH/2))
+            // Jika |z| >= |x| → gedung lebih dekat ke jalan sumbu Z
+            //   (jalan vertikal membentang di sumbu Z, trotoar di x = ±(ROAD_WIDTH/2 + SIDEWALK_WIDTH/2))
+            const sidewalkOffset = ROAD_WIDTH / 2 + SIDEWALK_WIDTH / 2; // 4.75
+
+            if (Math.abs(x) >= Math.abs(z)) {
+                // Sambung ke trotoar jalan horizontal (di z = ±4.75)
+                const targetZ = x > 0 ? sidewalkOffset : -sidewalkOffset;
+                // Trotoar horizontal: membentang dari gedung ke arah z = targetZ
+                // Kita buat plat persegi panjang di sisi z gedung menuju jalan.
+                // Lebar plat = width gedung, panjang = jarak dari sisi gedung ke trotoar jalan.
+                const buildingEdgeZ = z - depth / 2; // sisi gedung terdekat ke jalan (asumsi z positif)
+                // Cari sisi terdekat ke jalan: jika z > 0, sisi terdekat adalah z - depth/2
+                // jika z < 0, sisi terdekat adalah z + depth/2
+                let edgeZ, dirZ;
+                if (z > 0) {
+                    edgeZ = z - depth / 2;
+                    dirZ = -1;
+                } else {
+                    edgeZ = z + depth / 2;
+                    dirZ = 1;
+                }
+                // Panjang trotoar dari edgeZ sampai targetZ
+                const pathLen = Math.abs(edgeZ - targetZ);
+                if (pathLen > 0.5) {
+                    const pathMidZ = (edgeZ + targetZ) / 2;
+                    const pathMesh = new THREE.Mesh(
+                        new THREE.BoxGeometry(width + sidewalkWidth * 2, 0.2, pathLen),
+                        sidewalkMat
+                    );
+                    pathMesh.position.set(x, 0.1, pathMidZ);
+                    pathMesh.receiveShadow = true;
+                    pathMesh.castShadow = true;
+                    buildingGroup.add(pathMesh);
+                }
+            } else {
+                // Sambung ke trotoar jalan vertikal (di x = ±4.75)
+                const targetX = z > 0 ? sidewalkOffset : -sidewalkOffset;
+                let edgeX, dirX;
+                if (x > 0) {
+                    edgeX = x - width / 2;
+                    dirX = -1;
+                } else {
+                    edgeX = x + width / 2;
+                    dirX = 1;
+                }
+                const pathLen = Math.abs(edgeX - targetX);
+                if (pathLen > 0.5) {
+                    const pathMidX = (edgeX + targetX) / 2;
+                    const pathMesh = new THREE.Mesh(
+                        new THREE.BoxGeometry(pathLen, 0.2, depth + sidewalkWidth * 2),
+                        sidewalkMat
+                    );
+                    pathMesh.position.set(pathMidX, 0.1, z);
+                    pathMesh.receiveShadow = true;
+                    pathMesh.castShadow = true;
+                    buildingGroup.add(pathMesh);
+                }
+            }
+
+            // --- BADAN GEDUNG ---
             const bodyMat = new THREE.MeshStandardMaterial({
                 color: color,
                 roughness: 0.8,
@@ -479,6 +557,7 @@
             bodyMesh.receiveShadow = true;
             buildingGroup.add(bodyMesh);
 
+            // --- JENDELA ---
             const winMat = new THREE.MeshStandardMaterial({
                 color: 0x88ccff,
                 emissive: windowColor,
@@ -525,6 +604,7 @@
                 }
             }
 
+            // --- PINTU ---
             const doorMat = new THREE.MeshStandardMaterial({
                 color: 0x332211,
                 roughness: 0.6
@@ -544,6 +624,7 @@
             doorFrameTop.position.set(0, 4.2, depth / 2 + 0.15);
             buildingGroup.add(doorFrameTop);
 
+            // --- ATAP ---
             const roofMat = new THREE.MeshStandardMaterial({ color: 0x555555 });
             const roof = new THREE.Mesh(
                 new THREE.BoxGeometry(width * 0.9, 1.5, depth * 0.9),
@@ -563,6 +644,19 @@
 
             buildingGroup.position.set(x, 0, z);
             scene.add(buildingGroup);
+
+            // --- COLLIDER GEDUNG (tidak bisa terpental) ---
+            colliders.push({
+                type: 'box',
+                x: x,
+                z: z,
+                halfW: width / 2,
+                halfD: depth / 2,
+                y: 0,
+                isBuilding: true,
+                name: 'building'
+            });
+
             return buildingGroup;
         }
 
@@ -589,6 +683,8 @@
         // PEMAIN
         // ============================================================
         const playerGroup = new THREE.Group();
+        // Collider pemain (kotak kecil)
+        const PLAYER_RADIUS = 0.5;
 
         const bodyMat = new THREE.MeshStandardMaterial({ color: 0x2266cc });
         const body = new THREE.Mesh(new THREE.BoxGeometry(0.8, 1.2, 0.5), bodyMat);
@@ -637,6 +733,8 @@
         // KENDARAAN 1: RIGATE (Sedan)
         // ============================================================
         const carGroup = new THREE.Group();
+        const CAR_HALF_W = 1.0;
+        const CAR_HALF_D = 2.1;
 
         const carBodyMat = new THREE.MeshStandardMaterial({
             color: 0xcc2222, metalness: 0.6, roughness: 0.4
@@ -713,6 +811,8 @@
         // KENDARAAN 2: BMX
         // ============================================================
         const bmxGroup = new THREE.Group();
+        const BMX_HALF_W = 0.5;
+        const BMX_HALF_D = 1.2;
 
         const frameMat = new THREE.MeshStandardMaterial({ color: 0x2222aa, metalness: 0.4, roughness: 0.5 });
 
@@ -815,6 +915,53 @@
         scene.add(bmxGroup);
 
         // ============================================================
+        // OBJEK DEKORATIF YANG BISA TERPENTAL (v0.9)
+        // ============================================================
+        // Buat beberapa kotak kecil (contoh: kotak sampah) di pinggir jalan
+        const dynamicObjectMat = new THREE.MeshStandardMaterial({ color: 0x886633 });
+        const dynamicObjectsList = [];
+
+        function createDynamicObject(x, z, w, h, d, color) {
+            const obj = new THREE.Group();
+            const mesh = new THREE.Mesh(
+                new THREE.BoxGeometry(w, h, d),
+                new THREE.MeshStandardMaterial({ color: color })
+            );
+            mesh.position.y = h / 2;
+            mesh.castShadow = true;
+            mesh.receiveShadow = true;
+            obj.add(mesh);
+            obj.position.set(x, 0, z);
+            scene.add(obj);
+
+            const dynObj = {
+                group: obj,
+                x: x,
+                z: z,
+                halfW: w / 2,
+                halfD: d / 2,
+                vx: 0,
+                vz: 0,
+                mass: w * h * d * 0.1,
+                alive: true,
+                baseColor: color
+            };
+            dynamicObjectsList.push(dynObj);
+            return dynObj;
+        }
+
+        // Buat 12 kotak sampah tersebar di sekitar jalan
+        const trashPositions = [
+            { x: 20, z: 10 }, { x: 40, z: -10 }, { x: 60, z: 10 },
+            { x: -20, z: 10 }, { x: -40, z: -10 }, { x: -60, z: 10 },
+            { x: 10, z: 20 }, { x: -10, z: 40 }, { x: 10, z: 60 },
+            { x: -10, z: -20 }, { x: 10, z: -40 }, { x: -10, z: -60 },
+        ];
+        trashPositions.forEach(p => {
+            createDynamicObject(p.x, p.z, 0.6, 0.8, 0.6, 0x886633);
+        });
+
+        // ============================================================
         // STATE
         // ============================================================
         const state = {
@@ -851,6 +998,56 @@
             cameraMode: 'third',
             headlightsOn: false,
         };
+
+        // ============================================================
+        // FUNGSI COLLISION (v0.9)
+        // ============================================================
+        // Cek apakah titik (x, z) dengan radius r bertabrakan dengan collider
+        // Mengembalikan collider pertama yang bertabrakan, atau null.
+        function checkCollision(x, z, radius, excludeCollider) {
+            // Cek semua collider statis (gedung)
+            for (let i = 0; i < colliders.length; i++) {
+                const c = colliders[i];
+                if (c === excludeCollider) continue;
+                // AABB vs lingkaran (radius)
+                const dx = x - c.x;
+                const dz = z - c.z;
+                const closestX = Math.max(-c.halfW, Math.min(c.halfW, dx));
+                const closestZ = Math.max(-c.halfD, Math.min(c.halfD, dz));
+                const distX = dx - closestX;
+                const distZ = dz - closestZ;
+                const distSq = distX * distX + distZ * distZ;
+                if (distSq < radius * radius) {
+                    return c;
+                }
+            }
+            return null;
+        }
+
+        // Resolusi collision: jika bertabrakan, dorong posisi keluar dari collider
+        function resolveCollision(x, z, radius, excludeCollider) {
+            // Cek semua collider
+            for (let i = 0; i < colliders.length; i++) {
+                const c = colliders[i];
+                if (c === excludeCollider) continue;
+                const dx = x - c.x;
+                const dz = z - c.z;
+                const closestX = Math.max(-c.halfW, Math.min(c.halfW, dx));
+                const closestZ = Math.max(-c.halfD, Math.min(c.halfD, dz));
+                const distX = dx - closestX;
+                const distZ = dz - closestZ;
+                const distSq = distX * distX + distZ * distZ;
+                if (distSq < radius * radius) {
+                    const dist = Math.sqrt(distSq) || 0.001;
+                    const overlap = radius - dist;
+                    const nx = distX / dist;
+                    const nz = distZ / dist;
+                    x += nx * overlap;
+                    z += nz * overlap;
+                }
+            }
+            return { x, z };
+        }
 
         // ============================================================
         // JOYSTICK
@@ -1143,10 +1340,10 @@
 
                 if (state.currentVehicle === 'bmx') {
                     lightBtnEl.classList.add('hidden');
-                    infoDiv.textContent = 'CWS v0.8 - 🚲 Menyetir BMX';
+                    infoDiv.textContent = 'CWS v0.9 - 🚲 Menyetir BMX';
                 } else {
                     lightBtnEl.classList.remove('hidden');
-                    infoDiv.textContent = 'CWS v0.8 - 🚗 Menyetir Rigate';
+                    infoDiv.textContent = 'CWS v0.9 - 🚗 Menyetir Rigate';
                 }
             } else {
                 vehicleUI.classList.add('hidden');
@@ -1157,13 +1354,13 @@
                 const near = getNearVehicle();
                 if (near === 'rigate') {
                     enterBtn.classList.remove('hidden');
-                    infoDiv.textContent = 'CWS v0.8 - 🚗 Dekati Rigate, tekan MASUK';
+                    infoDiv.textContent = 'CWS v0.9 - 🚗 Dekati Rigate, tekan MASUK';
                 } else if (near === 'bmx') {
                     enterBtn.classList.remove('hidden');
-                    infoDiv.textContent = 'CWS v0.8 - 🚲 Dekati BMX, tekan MASUK';
+                    infoDiv.textContent = 'CWS v0.9 - 🚲 Dekati BMX, tekan MASUK';
                 } else {
                     enterBtn.classList.add('hidden');
-                    infoDiv.textContent = 'CWS v0.8 - 🚶 Jalan';
+                    infoDiv.textContent = 'CWS v0.9 - 🚶 Jalan';
                 }
             }
         }
@@ -1187,6 +1384,33 @@
             if (state.timeOfDay >= 1440) state.timeOfDay -= 1440;
             updateTimeOfDay();
 
+            // ========================================================
+            // UPDATE OBJEK DINAMIS (v0.9: terpental dengan kecepatan)
+            // ========================================================
+            for (let i = 0; i < dynamicObjectsList.length; i++) {
+                const obj = dynamicObjectsList[i];
+                if (!obj.alive) continue;
+
+                // Terapkan kecepatan (jika ada)
+                if (Math.abs(obj.vx) > 0.01 || Math.abs(obj.vz) > 0.01) {
+                    obj.x += obj.vx * delta;
+                    obj.z += obj.vz * delta;
+                    // Gesekan
+                    obj.vx *= (1 - 2.0 * delta);
+                    obj.vz *= (1 - 2.0 * delta);
+                    if (Math.abs(obj.vx) < 0.01) obj.vx = 0;
+                    if (Math.abs(obj.vz) < 0.01) obj.vz = 0;
+
+                    // Batas dunia
+                    obj.x = Math.max(-WORLD_HALF + 2, Math.min(WORLD_HALF - 2, obj.x));
+                    obj.z = Math.max(-WORLD_HALF + 2, Math.min(WORLD_HALF - 2, obj.z));
+
+                    // Update posisi group
+                    obj.group.position.x = obj.x;
+                    obj.group.position.z = obj.z;
+                }
+            }
+
             if (!state.isDriving) {
                 // ===== PEMAIN JALAN KAKI =====
                 const moveX = state.moveInput.x;
@@ -1199,12 +1423,21 @@
                     playerGroup.rotation.y = Math.atan2(vel.x, vel.z);
                 }
 
-                playerGroup.position.x += vel.x * delta;
-                playerGroup.position.z += vel.z * delta;
+                let newX = playerGroup.position.x + vel.x * delta;
+                let newZ = playerGroup.position.z + vel.z * delta;
 
+                // v0.9: Resolusi collision dengan gedung & objek
+                const resolved = resolveCollision(newX, newZ, PLAYER_RADIUS, null);
+                newX = resolved.x;
+                newZ = resolved.z;
+
+                // Batas dunia
                 const limit = WORLD_HALF - 2;
-                playerGroup.position.x = Math.max(-limit, Math.min(limit, playerGroup.position.x));
-                playerGroup.position.z = Math.max(-limit, Math.min(limit, playerGroup.position.z));
+                newX = Math.max(-limit, Math.min(limit, newX));
+                newZ = Math.max(-limit, Math.min(limit, newZ));
+
+                playerGroup.position.x = newX;
+                playerGroup.position.z = newZ;
 
                 if (state.jumpPressed && state.playerOnGround) {
                     state.playerJumpVel = 8;
@@ -1284,13 +1517,42 @@
                 const forward = new THREE.Vector3(
                     Math.sin(state.carRotation), 0, Math.cos(state.carRotation)
                 );
-                carGroup.position.x += forward.x * state.carSpeed * delta;
-                carGroup.position.z += forward.z * state.carSpeed * delta;
-                carGroup.rotation.y = state.carRotation;
+                let newCarX = carGroup.position.x + forward.x * state.carSpeed * delta;
+                let newCarZ = carGroup.position.z + forward.z * state.carSpeed * delta;
+
+                // v0.9: Collision dengan gedung
+                const resolved = resolveCollision(newCarX, newCarZ, CAR_HALF_W + 0.3, null);
+                newCarX = resolved.x;
+                newCarZ = resolved.z;
 
                 const limit = WORLD_HALF - 2;
-                carGroup.position.x = Math.max(-limit, Math.min(limit, carGroup.position.x));
-                carGroup.position.z = Math.max(-limit, Math.min(limit, carGroup.position.z));
+                newCarX = Math.max(-limit, Math.min(limit, newCarX));
+                newCarZ = Math.max(-limit, Math.min(limit, newCarZ));
+
+                carGroup.position.x = newCarX;
+                carGroup.position.z = newCarZ;
+                carGroup.rotation.y = state.carRotation;
+
+                // v0.9: Tabrak objek dinamis → terpental
+                if (Math.abs(state.carSpeed) > 1) {
+                    for (let i = 0; i < dynamicObjectsList.length; i++) {
+                        const obj = dynamicObjectsList[i];
+                        if (!obj.alive) continue;
+                        const dx = obj.x - carGroup.position.x;
+                        const dz = obj.z - carGroup.position.z;
+                        const dist = Math.sqrt(dx * dx + dz * dz);
+                        const hitDist = CAR_HALF_D + 0.8;
+                        if (dist < hitDist) {
+                            // Terpental searah kecepatan mobil + sedikit menjauh dari mobil
+                            const speedFactor = Math.abs(state.carSpeed) * 0.5;
+                            const pushDirX = forward.x + (dx / (dist || 1)) * 0.5;
+                            const pushDirZ = forward.z + (dz / (dist || 1)) * 0.5;
+                            const norm = Math.sqrt(pushDirX * pushDirX + pushDirZ * pushDirZ) || 1;
+                            obj.vx = (pushDirX / norm) * speedFactor;
+                            obj.vz = (pushDirZ / norm) * speedFactor;
+                        }
+                    }
+                }
 
                 if (state.exitPressed) {
                     state.exitPressed = false;
@@ -1329,13 +1591,41 @@
                 const forward = new THREE.Vector3(
                     Math.sin(state.bmxRotation), 0, Math.cos(state.bmxRotation)
                 );
-                bmxGroup.position.x += forward.x * state.bmxSpeed * delta;
-                bmxGroup.position.z += forward.z * state.bmxSpeed * delta;
-                bmxGroup.rotation.y = state.bmxRotation;
+                let newBmxX = bmxGroup.position.x + forward.x * state.bmxSpeed * delta;
+                let newBmxZ = bmxGroup.position.z + forward.z * state.bmxSpeed * delta;
+
+                // v0.9: Collision dengan gedung
+                const resolved = resolveCollision(newBmxX, newBmxZ, BMX_HALF_W + 0.3, null);
+                newBmxX = resolved.x;
+                newBmxZ = resolved.z;
 
                 const limit = WORLD_HALF - 2;
-                bmxGroup.position.x = Math.max(-limit, Math.min(limit, bmxGroup.position.x));
-                bmxGroup.position.z = Math.max(-limit, Math.min(limit, bmxGroup.position.z));
+                newBmxX = Math.max(-limit, Math.min(limit, newBmxX));
+                newBmxZ = Math.max(-limit, Math.min(limit, newBmxZ));
+
+                bmxGroup.position.x = newBmxX;
+                bmxGroup.position.z = newBmxZ;
+                bmxGroup.rotation.y = state.bmxRotation;
+
+                // v0.9: Tabrak objek dinamis → terpental
+                if (Math.abs(state.bmxSpeed) > 1) {
+                    for (let i = 0; i < dynamicObjectsList.length; i++) {
+                        const obj = dynamicObjectsList[i];
+                        if (!obj.alive) continue;
+                        const dx = obj.x - bmxGroup.position.x;
+                        const dz = obj.z - bmxGroup.position.z;
+                        const dist = Math.sqrt(dx * dx + dz * dz);
+                        const hitDist = BMX_HALF_D + 0.6;
+                        if (dist < hitDist) {
+                            const speedFactor = Math.abs(state.bmxSpeed) * 0.5;
+                            const pushDirX = forward.x + (dx / (dist || 1)) * 0.5;
+                            const pushDirZ = forward.z + (dz / (dist || 1)) * 0.5;
+                            const norm = Math.sqrt(pushDirX * pushDirX + pushDirZ * pushDirZ) || 1;
+                            obj.vx = (pushDirX / norm) * speedFactor;
+                            obj.vz = (pushDirZ / norm) * speedFactor;
+                        }
+                    }
+                }
 
                 // Sinkronkan pemain menempel di atas BMX
                 playerGroup.position.copy(bmxGroup.position);
@@ -1413,15 +1703,10 @@
             } else if (state.currentVehicle === 'rigate') {
                 // ===== KAMERA MOBIL RIGATE =====
                 if (state.cameraMode === 'first') {
-                    // v0.8 FIX: FIRST PERSON = POV PENGEMUDI DI DEPAN
-                    // Kamera berada di dalam kabin, di kursi pengemudi,
-                    // melihat LURUS KE DEPAN (+Z lokal mobil).
-                    // Offset kecil di depan pusat mobil, bukan di belakang.
                     const seatPos = new THREE.Vector3(0, 1.15, 0.3);
                     seatPos.applyQuaternion(carGroup.quaternion);
                     _targetPos.copy(carGroup.position).add(seatPos);
 
-                    // Look target jauh di depan mobil (+Z lokal)
                     const forward = new THREE.Vector3(0, 0, 1);
                     forward.applyQuaternion(carGroup.quaternion);
                     _lookTarget.copy(_targetPos).add(forward.multiplyScalar(10));
@@ -1435,10 +1720,8 @@
                         camera.updateProjectionMatrix();
                     }
 
-                    // Sembunyikan kaca depan agar pandangan ke depan bebas
                     windshield.visible = false;
                 } else {
-                    // THIRD PERSON BACK
                     _offset.set(0, 2.8, -5);
                     _offset.applyQuaternion(carGroup.quaternion);
                     _targetPos.copy(carGroup.position).add(_offset);
@@ -1458,9 +1741,6 @@
             } else if (state.currentVehicle === 'bmx') {
                 // ===== KAMERA BMX =====
                 if (state.cameraMode === 'first') {
-                    // v0.8 FIX: FIRST PERSON BMX = POV DI DEPAN
-                    // Kamera di posisi kepala pengendara, melihat LURUS KE DEPAN (+Z lokal BMX).
-                    // Sembunyikan badan pemain agar tidak menutupi pandangan.
                     playerGroup.visible = false;
 
                     const headPos = new THREE.Vector3(0, 1.7, 0.2);
@@ -1480,7 +1760,6 @@
                         camera.updateProjectionMatrix();
                     }
                 } else {
-                    // THIRD PERSON BACK BMX
                     playerGroup.visible = true;
                     _offset.set(0, 2.5, -4);
                     _offset.applyQuaternion(bmxGroup.quaternion);
